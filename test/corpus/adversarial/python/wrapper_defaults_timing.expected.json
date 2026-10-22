@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "line": 30,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nBe brief.\n---\n[user|messages[0].content]\nHello. Welcome. What is new? Answer in English."
+    }
+  ],
+  "issues": []
+}

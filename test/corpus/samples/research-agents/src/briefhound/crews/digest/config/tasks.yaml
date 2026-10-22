@@ -1,0 +1,24 @@
+pick_highlights:
+  description: >
+    Read the summaries of the reports Briefhound finished in the week of {week_of}:
+
+
+    {report_summaries}
+
+
+    Pick the three findings that matter most to a general reader. Prefer findings
+    that are new, surprising or likely to change a decision. Skip any finding the
+    report itself marks as uncertain.
+  expected_output: >
+    A numbered list of three findings. For each: the report it comes from, the
+    finding in one sentence, and one line on why it matters.
+  agent: editor
+
+write_digest:
+  description: >
+    Write this week's digest from the editor's three picks. Open with a two-sentence
+    welcome, give each finding a short heading and one paragraph, and end with a
+    one-line sign-off from the Briefhound research desk.
+  expected_output: >
+    The digest in Markdown, 250 to 400 words, ready to paste into the newsletter tool.
+  agent: copywriter

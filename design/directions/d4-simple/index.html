@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-scheme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top" id="top">
+  <div class="brand">Recall</div>
+  <button class="proj" id="proj" data-act="menu-projects" aria-haspopup="menu"></button>
+  <div class="top-gap"></div>
+  <span class="scanline" id="scanline" aria-live="polite"></span>
+  <label class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
+    <input id="q" type="search" placeholder="Search prompts" autocomplete="off" spellcheck="false" aria-label="Search prompts">
+    <kbd>Ctrl K</kbd>
+  </label>
+  <button class="btn" id="scan" data-act="scan">Scan</button>
+</header>
+<div class="shell" id="shell">
+  <nav class="side" aria-label="Prompts">
+    <div class="list" id="list" role="listbox" aria-label="Prompts in this project"></div>
+    <div class="scheme" role="group" aria-label="Colour scheme, preview only">
+      <div class="scheme-h"><span>Colour scheme</span><em>Preview only</em></div>
+      <div class="scheme-row">
+        <button data-act="scheme" data-s="paper" title="Paper (Alt+1)"><i class="sw sw-paper"></i>Paper</button>
+        <button data-act="scheme" data-s="graphite" title="Graphite (Alt+2)"><i class="sw sw-graphite"></i>Graphite</button>
+        <button data-act="scheme" data-s="mist" title="Mist (Alt+3)"><i class="sw sw-mist"></i>Mist</button>
+      </div>
+    </div>
+  </nav>
+  <main class="main" id="main" aria-label="Prompt"></main>
+</div>
+<div class="bar" id="bar" role="status" aria-live="polite" hidden></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script src="../../shared/data.js"></script>
+<script src="../../shared/rc-helpers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

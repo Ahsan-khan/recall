@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are concise. Use plain words.\n---\n[user|messages[1].content]\nTopic: {{topic}}.\n---\n[user|messages[2].content]\nFiles in {{folder}}\\*.txt and {{folder}}\\logs"
+    }
+  ],
+  "issues": []
+}

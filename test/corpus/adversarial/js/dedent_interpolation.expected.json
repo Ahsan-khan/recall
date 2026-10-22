@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou explain {{topic}} to beginners.\n  Use one example.\nLevel: {{level}}\n---\n[user|messages[1].content]\nQuestion about {{topic}}:\n  {{level}} level, please.\n---\n[assistant|messages[2].content]\nSure, {{topic}} it is.\n  Step one."
+    }
+  ],
+  "issues": []
+}

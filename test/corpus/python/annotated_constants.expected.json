@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are a careful legal assistant.\n---\n[user|input]\nThis is not legal advice. Summarise the lease."
+    }
+  ],
+  "issues": []
+}

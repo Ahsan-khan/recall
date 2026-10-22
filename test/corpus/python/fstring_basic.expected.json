@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nStudent {{name!r}} scored {{score:>5}} ({{ratio:.1%}}). Debug: {{score=}}. Format as {json}."
+    }
+  ],
+  "issues": []
+}

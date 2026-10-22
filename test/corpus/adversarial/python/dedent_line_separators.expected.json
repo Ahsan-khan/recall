@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 30,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nFirst line.\u2028    Second part, same line for Python.\nThird line.\n\n---\n[user|messages[1].content]\nAlpha\r    Beta\nGamma\nOne\u0085    Two\nThree\n---\n[user|messages[2].content]\nPara one.\u2029    Para one, continued.\nPara two.\n{{question}}"
+    }
+  ],
+  "issues": []
+}

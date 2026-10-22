@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "google.genai.models.generateContent",
+      "status": "complete",
+      "render": "[system|config.systemInstruction]\nYou are a science teacher for ten-year-olds.\n---\n[user|contents]\nExplain how a rainbow forms."
+    },
+    {
+      "line": 19,
+      "api": "google.genai.models.generateContent",
+      "status": "complete",
+      "render": "[system|config.systemInstruction]\nKeep it clean.\n---\n[user|contents]\nWrite a limerick about a cat."
+    },
+    {
+      "line": 27,
+      "api": "google.genai.chats.create",
+      "status": "complete",
+      "render": "[system|config.systemInstruction]\nYou are a travel agent."
+    }
+  ],
+  "issues": []
+}

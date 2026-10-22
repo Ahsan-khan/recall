@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nPersona: {{persona}}\n---\n[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 20,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nTopic: {{topic}}"
+    }
+  ],
+  "issues": []
+}

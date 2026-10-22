@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 24,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a helpful assistant. Tone: neutral.\n---\n[user|messages[0].content]\nQuestion: Name a planet."
+    },
+    {
+      "line": 25,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a helpful assistant. Tone: playful.\n---\n[user|messages[0].content]\nQuestion: Name a moon."
+    },
+    {
+      "line": 26,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are an astronomer. Tone: calm.\n---\n[user|messages[0].content]\nQuestion: Name a star."
+    }
+  ],
+  "issues": []
+}

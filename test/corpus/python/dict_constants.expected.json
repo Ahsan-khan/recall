@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 19,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nClassify the email as spam or not spam.\n---\n[user|messages[1].content]\n{{email_text}}"
+    },
+    {
+      "line": 29,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou draft polite email replies.\n---\n[user|messages[1].content]\nReply to this email:\n{{email_text}}"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 21,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a patient tutor. Explain each step. Use short sentences.\n---\n[user|messages[0].content]\n{{answer}}"
+    },
+    {
+      "line": 40,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nYou are a chemistry tutor. ⟦*: Grader.RUBRIC⟧\n---\n[user|messages[0].content]\n{{essay}}"
+    },
+    {
+      "line": 49,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a patient tutor. Explain each step.\n---\n[user|messages[0].content]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

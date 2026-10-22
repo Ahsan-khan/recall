@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 16,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nMatch paths like C:\\Users\\name\\notes.txt and \\d{3}-\\d{4}. Say \\'hi\\' exactly.\n---\n[user|messages[0].content]\nExplain \\b{{user_regex}}\\b and {literal} \\n"
+    }
+  ],
+  "issues": []
+}

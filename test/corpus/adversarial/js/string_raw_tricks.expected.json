@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nUse \\`code\\` and \\unicode-free paths like C:\\${dir} and \\\\server\n---\n[user|messages[0].content]\nList C:\\\\{{dir}}\\logs\n---\n[assistant|messages[1].content]\nAliased \\n stays"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,9 @@
+{
+  "calls": [],
+  "issues": [
+    {
+      "line": 1,
+      "kind": "read-error"
+    }
+  ]
+}

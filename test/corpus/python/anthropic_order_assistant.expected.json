@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 10,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nAnswer in one short line.\n---\n[user|messages[0].content]\nName three primary colours.\n---\n[assistant|messages[1].content]\nRed, blue and"
+    }
+  ],
+  "issues": []
+}

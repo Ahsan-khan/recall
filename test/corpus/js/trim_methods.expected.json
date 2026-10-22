@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 19,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are a careful copy editor.\n  Fix grammar first.\nKeep the author's voice.\n---\n[user|input]\nEdit this:   {{text}}\n\nThanks."
+    }
+  ],
+  "issues": []
+}

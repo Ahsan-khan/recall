@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a friendly support agent for Acme Cloud.\n---\n[user|messages[0].content]\nHow do I reset my password?"
+    }
+  ],
+  "issues": []
+}

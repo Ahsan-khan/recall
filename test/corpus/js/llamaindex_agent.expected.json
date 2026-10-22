@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 7,
+      "api": "llamaindex.systemPrompt",
+      "status": "complete",
+      "render": "[system|systemPrompt]\nYou are a math agent. Show each step."
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.audio.transcriptions.create",
+      "status": "complete",
+      "render": "[prompt|prompt]\nThe speakers discuss Kubernetes, Helm and Argo CD."
+    },
+    {
+      "line": 17,
+      "api": "openai.audio.speech.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nSpeak in a cheerful, upbeat tone.\n---\n[input|input]\nYour order has shipped and will arrive on Friday."
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "openai.agents.Agent",
+      "status": "complete",
+      "render": "[instructions|instructions]\nWrite a friendly reply to the customer."
+    },
+    {
+      "line": 14,
+      "api": "openai.agents.Agent",
+      "status": "unresolved",
+      "render": "[instructions|instructions]\n⟦*: (runContext) => `Help ${runContext.context.userName}.`⟧"
+    }
+  ],
+  "issues": []
+}

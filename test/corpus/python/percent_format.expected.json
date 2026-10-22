@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou write promo emails. Never promise more than {{percent}}% off.\n---\n[user|messages[1].content]\nCustomer {{customer}} used code {{code}}.\n---\n[user|messages[2].content]\nHello {{customer}}, your code is {{code}}."
+    }
+  ],
+  "issues": []
+}

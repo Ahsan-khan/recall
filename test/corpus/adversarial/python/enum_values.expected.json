@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 26,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nSummarise the text. Use a friendly tone.\n---\n[user|messages[1].content]\nStyle: Use a formal tone.\n---\n[user|messages[2].content]\n{{str(AdvTone.FORMAL)}} {{text}}"
+    }
+  ],
+  "issues": []
+}

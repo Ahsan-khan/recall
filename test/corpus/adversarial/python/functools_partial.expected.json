@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\n{{system}}\n---\n[user|messages[0].content]\n{{prompt}}"
+    },
+    {
+      "line": 28,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou are a helpful assistant.\n---\n[user|messages[0].content]\nWrite a haiku."
+    }
+  ],
+  "issues": [
+    {
+      "line": 30,
+      "kind": "unresolved-call"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 15,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: open(\"prompts/does_not_exist_corpus.txt\").read()⟧\n---\n[user|messages[0].content]\n⟦*: Path(prompt_dir, \"user.md\").read_text()⟧{{question}}"
+    }
+  ],
+  "issues": []
+}

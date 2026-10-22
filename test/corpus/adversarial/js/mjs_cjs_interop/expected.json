@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "weather.mjs",
+      "line": 18,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are a weather bot. Use Celsius. Be cheerful.\n---\n[user|input]\nWeather in {{city}}?"
+    }
+  ],
+  "issues": []
+}

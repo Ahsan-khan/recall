@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.beta.assistants.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are a personal math tutor. Show your working."
+    },
+    {
+      "line": 16,
+      "api": "openai.beta.assistants.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are a personal math tutor. Keep answers under 100 words."
+    }
+  ],
+  "issues": []
+}

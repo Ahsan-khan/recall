@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 22,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: SYSTEM_TEMPLATE.render(persona=persona, strict=strict)⟧\n---\n[user|messages[0].content]\n⟦*: env.get_template(\"question.j2\").render(q=question)⟧\n---\n[user|messages[1].content]\n⟦*: string.Template(\"Hello $name, welcome.\").substitute(name=persona)⟧"
+    },
+    {
+      "line": 33,
+      "api": "langchain.PromptTemplate.from_template",
+      "status": "unresolved",
+      "render": "[template|arg0]\n⟦*: \"Summarise {{ doc }} in {{ n }} bullets.\"⟧"
+    },
+    {
+      "line": 34,
+      "api": "langchain.PromptTemplate.from_template",
+      "status": "complete",
+      "render": "[template|arg0]\nKeep { braces } and fill {{topic}}."
+    }
+  ],
+  "issues": []
+}

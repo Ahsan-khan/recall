@@ -1,0 +1,18 @@
+{
+  "name": "@pipewright/prompts",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Shared prompt library: brand voice, compliance rules and email prompts used by the API and the worker.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dedent": "^1.7.0"
+  }
+}

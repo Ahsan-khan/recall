@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[developer|messages[0].content]\nReply only with valid JSON.\n---\n[user|messages[1].content]\nList two fruits."
+    }
+  ],
+  "issues": []
+}

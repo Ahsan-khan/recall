@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 20,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: AdvConfigurable.SYSTEM⟧\n---\n[user|messages[0].content]\n{{question}} ⟦*: AdvNotes.NOTE⟧"
+    },
+    {
+      "line": 28,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: self.SYSTEM⟧\n---\n[user|messages[0].content]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

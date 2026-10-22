@@ -1,0 +1,19 @@
+{
+  "name": "pipewright",
+  "private": true,
+  "description": "Pipewright: the sales assistant that researches leads, writes compliant outbound email and turns sales calls into follow-ups.",
+  "packageManager": "pnpm@10.18.2",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "test": "pnpm --recursive test",
+    "typecheck": "pnpm --recursive typecheck"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.10",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}

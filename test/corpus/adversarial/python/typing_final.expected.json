@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 28,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nYou are a tax assistant. Speak like a patient accountant. Use plain words.\n---\n[user|messages[0].content]\nAnswer: {{question}} This is not tax advice. ⟦*: LIMIT⟧"
+    }
+  ],
+  "issues": []
+}

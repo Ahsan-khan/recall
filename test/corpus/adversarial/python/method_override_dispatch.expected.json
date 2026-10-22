@@ -1,0 +1,30 @@
+{
+  "calls": [
+    {
+      "line": 19,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou write essays.\n---\n[user|messages[0].content]\nEssay about {{topic}}"
+    },
+    {
+      "line": 32,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou write poems.\n---\n[user|messages[0].content]\nPoem about {{topic}}"
+    },
+    {
+      "line": 45,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: self.adv_persona()⟧\n---\n[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 60,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou are a pirate.\n---\n[user|messages[0].content]\nWhere is the treasure?"
+    }
+  ],
+  "issues": []
+}

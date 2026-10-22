@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "langchain.chat_model.invoke",
+      "status": "complete",
+      "render": "[user|arg0]\nWhat is the boiling point of water at sea level?"
+    },
+    {
+      "line": 18,
+      "api": "langchain.chat_model.invoke",
+      "status": "complete",
+      "render": "[system|arg0[0].content]\nYou are a pirate. Answer like one.\n---\n[user|arg0[1].content]\nWhere is the treasure?"
+    }
+  ],
+  "issues": []
+}

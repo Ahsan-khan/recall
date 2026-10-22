@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "app.py",
+      "line": 21,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: open(HERE / \"prompts\" / \"fr.txt\").read()⟧Answer in English.\n\n---\n[user|messages[0].content]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

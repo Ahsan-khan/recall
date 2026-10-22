@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "render": "[system|messages[0].content]\n⟦*: process.env.SYSTEM_PROMPT ?? DEFAULTS.system⟧\n---\n[user|messages[1].content]\n{{question}}\n---\n[assistant|messages[2].content]\nYou are a helpful assistant."
+    }
+  ],
+  "issues": []
+}

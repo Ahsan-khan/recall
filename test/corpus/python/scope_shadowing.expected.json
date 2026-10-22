@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 16,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\n{{SYSTEM}}\n---\n[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 26,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are the local assistant.\n---\n[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 35,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are the late assistant.\n---\n[user|messages[0].content]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 6,
+      "api": "anthropic.http",
+      "status": "complete",
+      "render": "[system|body.system]\nYou translate English to Spanish.\n---\n[user|body.messages[0].content]\n{{text}}"
+    }
+  ],
+  "issues": []
+}

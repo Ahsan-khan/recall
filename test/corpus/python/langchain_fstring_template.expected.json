@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "langchain.ChatPromptTemplate.from_template",
+      "status": "complete",
+      "render": "[user|arg0]\nAnswer in {{LANGUAGE}}: {{question}}"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "langchain.SystemMessage",
+      "status": "complete",
+      "render": "[system|content]\nYou are a cooking assistant."
+    },
+    {
+      "line": 10,
+      "api": "langchain.HumanMessage",
+      "status": "complete",
+      "render": "[user|arg0]\nHow long do I boil an egg? Use the format {name}: {score}"
+    },
+    {
+      "line": 11,
+      "api": "langchain.AIMessage",
+      "status": "complete",
+      "render": "[assistant|content]\nAbout nine minutes for hard-boiled."
+    }
+  ],
+  "issues": []
+}

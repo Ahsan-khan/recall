@@ -1,0 +1,32 @@
+{
+  "calls": [
+    {
+      "line": 22,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are an alias.\n---\n[user|messages[0].content]\nHi through an alias."
+    },
+    {
+      "line": 35,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 54,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: load_request()⟧\n---\n[*|messages]\n⟦*: load_request()⟧"
+    }
+  ],
+  "issues": [
+    {
+      "line": 39,
+      "kind": "unresolved-call"
+    },
+    {
+      "line": 48,
+      "kind": "unresolved-call"
+    }
+  ]
+}

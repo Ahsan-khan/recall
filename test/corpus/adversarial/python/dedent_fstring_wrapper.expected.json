@@ -1,0 +1,19 @@
+{
+  "calls": [
+    {
+      "line": 27,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[user|messages[0].content]\n\n            Summarise:\n            Line A\nLine B\n            Keep it short.\n"
+    },
+    {
+      "line": 28,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[user|messages[0].content]\n\nSummarise:\nSingle line\nKeep it short.\n"
+    }
+  ],
+  "issues": []
+}

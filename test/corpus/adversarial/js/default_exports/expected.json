@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "src/booking.ts",
+      "line": 19,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a booking assistant. Welcome!\n---\n[user|messages[0].content]\nFind a hotel in Lisbon. Stay length: 3 nights. Prices include taxes."
+    }
+  ],
+  "issues": []
+}

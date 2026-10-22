@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 23,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nClassify the message as question, complaint or praise. Reply in a warm, professional tone. Use at most 80 words.\n---\n[user|messages[1].content]\nHello! {{message}}\n---\n[assistant|messages[2].content]\nSign as \"The Team\". Best regards"
+    }
+  ],
+  "issues": []
+}

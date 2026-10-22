@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are a recipe assistant. Be brief. Third default. Use metric units. You are a recipe assistant. Be cheerful.\n---\n[user|messages[1].content]\nSuggest a dinner. Diet: {{diet}}"
+    }
+  ],
+  "issues": []
+}

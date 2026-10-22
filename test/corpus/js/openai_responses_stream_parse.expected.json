@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 10,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou tell bedtime stories.\n---\n[user|input]\nA story about a sleepy owl."
+    },
+    {
+      "line": 18,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nDecide whether the message is spam.\n---\n[user|input]\nWIN A FREE CRUISE NOW!!!"
+    }
+  ],
+  "issues": []
+}

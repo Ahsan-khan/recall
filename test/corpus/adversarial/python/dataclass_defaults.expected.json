@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 33,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a data analyst.\n---\n[user|messages[0].content]\n{{question}}\nAnswer in bullet points."
+    },
+    {
+      "line": 42,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: settings.system_prompt⟧\n---\n[user|messages[0].content]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

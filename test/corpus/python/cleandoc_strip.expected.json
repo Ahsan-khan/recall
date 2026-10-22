@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 27,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a travel planner.\n    Suggest at most three places.\nMention the best season.\n---\n[user|messages[0].content]\nHello there! Budget: tight. City: {{city}}\n\nPlan the trip now."
+    }
+  ],
+  "issues": []
+}

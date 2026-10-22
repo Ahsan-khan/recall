@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[user|input]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nLabel the review as positive, neutral or negative.\n---\n[user|messages[1].content]\n{{review_text}}\n---\n[assistant|messages[2].content]\nLabel:"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 36,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\n\nYou are a code reviewer.\n  - Point out bugs first.\n  - Then style issues.\n\n---\n[user|messages[1].content]\nReview this diff.\n\nBe specific.\n{{diff}}\n---\n[user|messages[2].content]\n\n  * tests pass\n* docs updated\n    * changelog entry\n"
+    }
+  ],
+  "issues": []
+}

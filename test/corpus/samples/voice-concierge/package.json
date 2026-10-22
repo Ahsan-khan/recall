@@ -1,0 +1,36 @@
+{
+  "name": "@keyhollow/voice-concierge",
+  "version": "1.8.2",
+  "private": true,
+  "description": "Keyhollow Concierge: the voice concierge that answers a hotel's phone line and files notes after every call.",
+  "license": "UNLICENSED",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@langchain/core": "^0.3.62",
+    "@langchain/openai": "^0.5.16",
+    "bullmq": "^5.52.2",
+    "dedent": "^1.6.0",
+    "dotenv": "^16.5.0",
+    "express": "^4.21.2",
+    "ioredis": "^5.6.1",
+    "openai": "^5.20.0",
+    "pg": "^8.16.3",
+    "pino": "^9.7.0",
+    "twilio": "^5.7.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "eslint": "^9.30.1",
+    "supertest": "^7.1.1"
+  }
+}

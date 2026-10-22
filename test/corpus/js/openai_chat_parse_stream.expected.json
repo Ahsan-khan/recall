@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nExtract the event information.\n---\n[user|messages[1].content]\nAlice and Bob are going to a science fair on Friday."
+    },
+    {
+      "line": 24,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nDinner with Sam next Tuesday."
+    },
+    {
+      "line": 32,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nCount from one to five."
+    }
+  ],
+  "issues": []
+}

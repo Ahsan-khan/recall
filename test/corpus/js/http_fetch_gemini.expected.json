@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 10,
+      "api": "google.http",
+      "status": "complete",
+      "render": "[user|body.contents[0].parts]\nExplain how AI works in a few words."
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,22 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Generated design captures and research screenshots
+design/shots/
+design/research/current/
+
+# Logs, temp outputs and OS files
+*.log
+npm-debug.log*
+*.tmp
+*.temp
+tmp/
+temp/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+desktop.ini
+!.env.example

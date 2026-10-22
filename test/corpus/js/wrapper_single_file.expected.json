@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 17,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou answer trivia.\n---\n[user|messages[1].content]\n{{question}}"
+    },
+    {
+      "line": 27,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nWhat is the capital of Japan?"
+    },
+    {
+      "line": 28,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nName the longest river in Africa."
+    }
+  ],
+  "issues": []
+}

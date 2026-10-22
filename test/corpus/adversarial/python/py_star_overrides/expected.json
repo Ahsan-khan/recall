@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "app.py",
+      "line": 22,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: SYSTEM⟧\n---\n[user|messages[0].content]\n⟦*: GREETING⟧ {{question}} Tip from kit2/inner.py."
+    }
+  ],
+  "issues": []
+}

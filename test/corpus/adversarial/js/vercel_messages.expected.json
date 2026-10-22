@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|system]\nDescribe photos for blind users.\n---\n[user|messages[0].content]\nDescribe this photo:{{{ type: 'image', image: imageUrl }}}"
+    },
+    {
+      "line": 34,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are a travel planner.\n---\n[assistant|messages[1].content]\nWhere would you like to go?\n---\n[user|messages[2].content]\nI want to visit {{city}}."
+    },
+    {
+      "line": 38,
+      "api": "vercel.generateObject",
+      "status": "complete",
+      "render": "[system|prompt[0].content]\nExtract the city.\n---\n[user|prompt[1].content]\n{{text}}"
+    }
+  ],
+  "issues": []
+}

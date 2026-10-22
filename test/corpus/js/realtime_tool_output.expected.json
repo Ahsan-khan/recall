@@ -1,0 +1,7 @@
+{
+  "calls": [
+    { "line": 11, "api": "openai.realtime.conversation.item.create", "status": "unresolved", "render": "[tool|item.output]\n⟦*: JSON.stringify(result)⟧" },
+    { "line": 15, "api": "openai.realtime.conversation.item.create", "status": "complete", "render": "[tool|item.output]\nDone." }
+  ],
+  "issues": []
+}

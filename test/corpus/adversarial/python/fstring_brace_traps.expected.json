@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nUse {{{name}}} as the variable and {literal} as text.\n---\n[user|messages[1].content]\nTotal: {{\n                amount\n            }} euros\n---\n[user|messages[2].content]\n{{'{'}}open and close{{'}'}}\n---\n[user|messages[3].content]\nItems: {{items!r}} and {{double}}\n---\n[user|messages[4].content]\nEscaped by mistake: \\{{name}}"
+    }
+  ],
+  "issues": []
+}

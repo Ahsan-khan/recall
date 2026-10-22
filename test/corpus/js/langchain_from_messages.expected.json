@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 7,
+      "api": "langchain.ChatPromptTemplate.fromMessages",
+      "status": "complete",
+      "render": "[system|arg0[0].content]\nYou classify support tickets into {{labels}}.\n---\n[user|arg0[1].content]\nTicket: {{ticket}}\n---\n[assistant|arg0[2].content]\nLabel:"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 15,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nTotal: {{amount:,.2f}} USD. Name: {{name!r:>10}}. Items: {{', '.join(items)}}.\n---\n[user|input[0].content]\nHe said \"{{quote}}\" and {left} {{value = }}\n---\n[user|input[1].content]\nScore {{score:{width}.{precision}f}} at {{ts:%Y-%m-%d %H:%M}}\n---\n[user|input[2].content]\nKey {{data['a:b']}} / {{data[\"}\"]}} / {{a != b}} / {{(lambda v: v * 2)(n)}}\n---\n[user|input[3].content]\nLines:\n{{'\\n'.join(lines)}}\nPad: {{x:🎉^9}}\n---\n[user|input[4].content]\nResult: {{\n                len(lines)  # a comment inside the field\n            }} done"
+    }
+  ],
+  "issues": []
+}

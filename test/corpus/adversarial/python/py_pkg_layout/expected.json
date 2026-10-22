@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {
+      "file": "src/acme/agents/reply.py",
+      "line": 17,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou are Acme's support agent. Answer from the knowledge base only. Use a warm tone.\n---\n[user|messages[0].content]\n{{question}}\n\nThis is not legal advice. Use a warm tone. (You are Acme's support agent. Answer from the knowledge base only.)"
+    }
+  ],
+  "issues": []
+}

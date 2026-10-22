@@ -1,0 +1,18 @@
+{
+  "calls": [
+    {
+      "line": 30,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou review pull requests. Be specific. Be kind.\n---\n[user|messages[0].content]\nReview this diff:\n{{diff}}\n---\n[user|messages[1].content]\nYou review pull requests. Never approve your own code."
+    },
+    {
+      "line": 56,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nLabel the ticket as one of: bug, feature, question.\n---\n[user|messages[0].content]\nI cannot log in."
+    }
+  ],
+  "issues": []
+}

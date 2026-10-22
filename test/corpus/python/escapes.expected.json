@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nLine one\nLine\ttwo \\ backslash 'single' \"double\" Aé😀 AB cr\r bell\u0007 back\b feed\f vtab\u000b regex \\d+ done\n---\n[user|input]\nJoin these words"
+    }
+  ],
+  "issues": []
+}

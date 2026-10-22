@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "scripts/demo.py",
+      "line": 8,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are Acme Bot. You help with orders.\n---\n[user|input]\nWhere is order A-1001?"
+    }
+  ],
+  "issues": []
+}

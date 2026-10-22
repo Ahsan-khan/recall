@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "src/tutor.ts",
+      "line": 11,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a patient maths tutor.\n  Show each step on its own line.\nNever give the final answer first.\n\nUse short sentences.\nAsk one question at the end.\nRules:\n  - one hint at a time\n  - praise effort\n---\n[user|messages[0].content]\nHelp the student solve this problem: {{problem}}"
+    }
+  ],
+  "issues": []
+}

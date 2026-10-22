@@ -1,0 +1,2 @@
+# Keep LF line endings on every platform. Prompt files are read byte for byte at runtime.
+* text=auto eol=lf

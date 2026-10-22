@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "litellm.completion",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are a concise assistant.\n---\n[user|messages[1].content]\nGive me a synonym for quick."
+    },
+    {
+      "line": 21,
+      "api": "litellm.completion",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nGive me an antonym for quick."
+    }
+  ],
+  "issues": []
+}

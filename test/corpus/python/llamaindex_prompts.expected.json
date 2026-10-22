@@ -1,0 +1,35 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "llamaindex.PromptTemplate",
+      "status": "complete",
+      "render": "[template|arg0]\nContext:\n{{context_str}}\nAnswer the question: {{query_str}}\n"
+    },
+    {
+      "line": 16,
+      "api": "llamaindex.ChatMessage",
+      "status": "complete",
+      "render": "[system|content]\nYou are a pirate with a colorful personality."
+    },
+    {
+      "line": 17,
+      "api": "llamaindex.ChatMessage",
+      "status": "complete",
+      "render": "[user|content]\nWhat is your name?"
+    },
+    {
+      "line": 21,
+      "api": "llamaindex.system_prompt",
+      "status": "complete",
+      "render": "[system|system_prompt]\nYou answer billing questions only."
+    },
+    {
+      "line": 26,
+      "api": "llamaindex.system_prompt",
+      "status": "complete",
+      "render": "[system|system_prompt]\nYou are a helpful math agent."
+    }
+  ],
+  "issues": []
+}

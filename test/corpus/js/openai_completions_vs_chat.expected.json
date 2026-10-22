@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.completions.create",
+      "status": "complete",
+      "render": "[prompt|prompt]\nWrite a tagline for an ice cream shop."
+    },
+    {
+      "line": 16,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nWrite a tagline for a bakery."
+    }
+  ],
+  "issues": []
+}

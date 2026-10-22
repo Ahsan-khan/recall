@@ -1,0 +1,25 @@
+{
+  "calls": [
+    {
+      "line": 36,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "render": "[system|messages[0].content]\nBonjour !\n---\n[user|messages[1].content]\nBase content.\n---\n[user|messages[2].content]\n{{question}} ⟦*: UPDATED[\"tone\"]⟧"
+    },
+    {
+      "line": 46,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nSummarise the text in three bullets. Be casual.\n---\n[user|messages[1].content]\nThe quarterly report is long."
+    },
+    {
+      "line": 47,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nTranslate the text into French. Be casual.\n---\n[user|messages[1].content]\nGood morning."
+    }
+  ],
+  "issues": []
+}

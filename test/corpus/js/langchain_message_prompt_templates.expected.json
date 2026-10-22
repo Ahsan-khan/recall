@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 7,
+      "api": "langchain.SystemMessagePromptTemplate.fromTemplate",
+      "status": "complete",
+      "render": "[system|arg0]\nYou are an expert in {{domain}}."
+    },
+    {
+      "line": 8,
+      "api": "langchain.HumanMessagePromptTemplate.fromTemplate",
+      "status": "complete",
+      "render": "[user|arg0]\nExplain {{concept}} simply."
+    }
+  ],
+  "issues": []
+}

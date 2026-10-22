@@ -1,0 +1,8 @@
+{
+  "calls": [
+    { "line": 16, "api": "openai.responses.create", "status": "unresolved", "render": "[instructions|instructions]\n⟦*: this.system⟧\n---\n[user|input]\n{{q}}" },
+    { "line": 28, "api": "openai.responses.create", "status": "unresolved", "render": "[instructions|instructions]\n⟦*: this.tone⟧\n---\n[user|input]\n{{q}}" },
+    { "line": 36, "api": "openai.responses.create", "status": "complete", "render": "[instructions|instructions]\nThanks.\n---\n[user|input]\n{{q}}" }
+  ],
+  "issues": []
+}

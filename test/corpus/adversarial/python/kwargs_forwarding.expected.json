@@ -1,0 +1,31 @@
+{
+  "calls": [
+    {
+      "line": 24,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a librarian.\n---\n[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 28,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a chef.\n---\n[user|messages[0].content]\nRecipe idea: {{question}}"
+    },
+    {
+      "line": 39,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou are a planner.\n---\n[user|messages[0].content]\nPlan a picnic."
+    },
+    {
+      "line": 40,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nName a color."
+    }
+  ],
+  "issues": []
+}

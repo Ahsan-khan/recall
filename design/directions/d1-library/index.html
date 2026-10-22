@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="bar" class="bar"></header>
+<main id="app" class="app home">
+  <aside id="list" class="panel list" aria-label="Prompts">
+    <div class="list-head">
+      <label class="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
+        <input id="q" type="search" placeholder="Search prompts" autocomplete="off" spellcheck="false" aria-label="Search prompts">
+        <kbd>Ctrl K</kbd>
+      </label>
+    </div>
+    <div id="listBody" class="list-body" role="listbox" aria-label="Prompts in this project"></div>
+  </aside>
+  <section id="doc" class="panel doc" aria-label="Prompt">
+    <div id="docBody" class="doc-body"></div>
+    <div id="editbar" class="editbar" hidden></div>
+  </section>
+  <aside id="ctx" class="panel ctx" aria-label="Details"></aside>
+  <section id="file" class="panel file" aria-label="The actual file"></section>
+</main>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<script src="../../shared/data.js"></script>
+<script src="../../shared/rc-helpers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

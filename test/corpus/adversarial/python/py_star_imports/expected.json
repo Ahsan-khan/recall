@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "app.py",
+      "line": 19,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nBe accurate. Tip: be brief.\n---\n[user|messages[0].content]\nHello from app. {{question}} Best regards. Note from app."
+    }
+  ],
+  "issues": []
+}

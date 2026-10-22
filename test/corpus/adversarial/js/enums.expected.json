@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 37,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a support agent. Answer in one sentence. Use plain text. No Markdown.\n---\n[user|messages[0].content]\nPriority {{Level.High}}: {{question}}\n---\n[assistant|messages[1].content]\nYou are a billing agent."
+    }
+  ],
+  "issues": []
+}

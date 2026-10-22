@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 21,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a support agent. Rules: be polite; be brief.\nCustomer: {{customer}}\n---\n[user|messages[0].content]\nHello"
+    },
+    {
+      "line": 38,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[user|messages[0].content]\n⟦*: prompt⟧"
+    },
+    {
+      "line": 46,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[user|messages[0].content]\n⟦*: prompt⟧"
+    }
+  ],
+  "issues": []
+}

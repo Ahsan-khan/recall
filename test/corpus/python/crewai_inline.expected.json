@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 8,
+      "api": "crewai.Agent",
+      "status": "complete",
+      "render": "[role|role]\nSenior Research Analyst\n---\n[goal|goal]\nUncover the latest developments in battery chemistry\n---\n[backstory|backstory]\nYou work at a leading tech think tank and love precise sources."
+    },
+    {
+      "line": 15,
+      "api": "crewai.Task",
+      "status": "complete",
+      "render": "[description|description]\nResearch the three most promising solid-state battery startups.\n---\n[expected_output|expected_output]\nA bullet list with one line per startup."
+    }
+  ],
+  "issues": []
+}

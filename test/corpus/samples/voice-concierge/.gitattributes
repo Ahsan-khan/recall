@@ -1,0 +1,4 @@
+# Keep LF line endings everywhere. The files in prompts/ are read byte for byte and sent to the
+# model, so a checkout that turned them into CRLF would change the prompts.
+* text=auto eol=lf
+*.wav binary

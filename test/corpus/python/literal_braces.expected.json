@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 16,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nWrite {name} where the name goes, and {0} for the first item.\n---\n[user|messages[1].content]\nExplain what %s and %(name)s mean in Python.\n---\n[user|messages[2].content]\nHi {{user}}. Keep {braces} as typed."
+    }
+  ],
+  "issues": []
+}

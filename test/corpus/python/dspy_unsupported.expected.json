@@ -1,0 +1,9 @@
+{
+  "calls": [],
+  "issues": [
+    {
+      "line": 6,
+      "kind": "unsupported"
+    }
+  ]
+}

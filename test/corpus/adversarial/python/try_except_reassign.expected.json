@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 40,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: SYSTEM⟧ ⟦*: TONE⟧\n---\n[user|messages[0].content]\nHello there. ⟦*: prompt⟧\n---\n[assistant|messages[1].content]\n⟦*: FOOTER⟧"
+    }
+  ],
+  "issues": []
+}

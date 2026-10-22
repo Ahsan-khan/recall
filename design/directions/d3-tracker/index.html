@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recall</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">{ }</span>Recall</div>
+      <span class="sep"></span>
+      <button class="switcher" id="switcher" aria-haspopup="listbox" aria-expanded="false"></button>
+      <label class="search" id="searchbox">
+        <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="#a9c7b8" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="#a9c7b8" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input id="search" type="search" placeholder="Search prompts, words or files" aria-label="Search prompts">
+        <span class="kbd">Ctrl K</span>
+      </label>
+      <div class="scanline" id="scanline"></div>
+      <button class="bar-btn" id="rescan">Scan again</button>
+      <button class="bar-btn" id="settings">Settings</button>
+    </header>
+    <main class="canvas">
+      <section class="panel tracker" id="tracker" aria-label="Prompts"></section>
+      <section class="panel detail" id="detail" aria-label="Prompt"></section>
+    </main>
+  </div>
+  <div class="tip hidden" id="tip" role="tooltip"></div>
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  <script src="../../shared/data.js"></script>
+  <script src="../../shared/rc-helpers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

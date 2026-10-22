@@ -1,0 +1,26 @@
+{
+  "calls": [
+    {
+      "file": "src/review.ts",
+      "line": 16,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\n# Reviewer\n\nYou review pull requests.\nBe kind but precise.\nUse British spelling.\n---\n[user|messages[0].content]\n{{diff}}"
+    },
+    {
+      "file": "src/summary.ts",
+      "line": 10,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|system]\nSummarise release notes. Use British spelling.\n---\n[user|prompt]\n{{notes}}"
+    },
+    {
+      "file": "src/ui/panel.ts",
+      "line": 12,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|system]\nUse British spelling.\n---\n[user|prompt]\nHere is the diff to review:\n{{diff}}"
+    }
+  ],
+  "issues": []
+}

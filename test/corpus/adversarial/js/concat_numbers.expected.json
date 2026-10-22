@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 15,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nList 3 facts. Max 12 lines. 12 3\n---\n[user|messages[0].content]\n3 facts about {{topic}}, null, undefined, true.\n---\n[assistant|messages[1].content]\nv0.10.2 0.30000000000000004 1e+21 0 8 16 1000"
+    }
+  ],
+  "issues": []
+}

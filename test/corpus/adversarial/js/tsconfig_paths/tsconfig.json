@@ -1,0 +1,8 @@
+{
+  // The paths live in the extended config (configs/tsconfig.base.json).
+  "extends": "./configs/tsconfig.base.json",
+  "compilerOptions": {
+    "strict": true
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nPaths look like C:\\Users\\me\\new\\table.txt and regexes like \\d+\\.\\w*\n---\n[user|messages[0].content]\nList files in {{folder}}\\*.log"
+    }
+  ],
+  "issues": []
+}

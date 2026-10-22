@@ -1,0 +1,29 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "anthropic.http",
+      "status": "complete",
+      "render": "[user|body.messages[0].content]\nOne."
+    },
+    {
+      "line": 16,
+      "api": "anthropic.http",
+      "status": "complete",
+      "render": "[user|body.messages[0].content]\nTwo."
+    },
+    {
+      "line": 21,
+      "api": "anthropic.http",
+      "status": "complete",
+      "render": "[user|body.messages[0].content]\nThree."
+    },
+    {
+      "line": 25,
+      "api": "anthropic.http",
+      "status": "complete",
+      "render": "[user|body.messages[0].content]\nFour."
+    }
+  ],
+  "issues": []
+}

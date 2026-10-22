@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 25,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nModule-level prompt. ⟦*: self.SYSTEM⟧\n---\n[user|messages[0].content]\n{{question}} Class system."
+    },
+    {
+      "line": 37,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: self.SYSTEM⟧\n---\n[user|messages[0].content]\n{{question}} Base agent."
+    }
+  ],
+  "issues": []
+}

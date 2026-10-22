@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: fs.readFileSync(path.join(__dirname, 'prompts', 'missing-corpus-prompt.md'), 'utf8')⟧\n---\n[user|messages[0].content]\n⟦*: fs.readFileSync(promptPath, 'utf8')⟧{{question}}"
+    }
+  ],
+  "issues": []
+}

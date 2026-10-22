@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 19,
+      "api": "vercel.generateText",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: renderToStaticMarkup(<Rules />)⟧\n---\n[user|prompt]\n⟦*: <p>Tell me about {topic}</p>⟧"
+    },
+    {
+      "line": 28,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|system]\nAnswer in one line.\n---\n[user|prompt]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

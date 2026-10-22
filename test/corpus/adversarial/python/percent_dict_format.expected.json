@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 17,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nReply in {{lang}}. Use {{lang}} only.\n---\n[user|messages[1].content]\nDear {{customer}}, order {{order_id}} ships {{eta}}. Discount: 10%.\n---\n[user|messages[2].content]\n{{customer}}|{{score}}%|{{order_id}}\n---\n[user|messages[3].content]\nRate: 100% (literally %(name)s) for {{customer}}.\n---\n[user|messages[4].content]\n{{customer}} and {{eta}}."
+    }
+  ],
+  "issues": []
+}

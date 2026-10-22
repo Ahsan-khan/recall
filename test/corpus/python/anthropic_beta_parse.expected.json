@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 17,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise long threads.\n---\n[user|messages[0].content]\nSummarise the thread above."
+    },
+    {
+      "line": 25,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nExtract the contact: Jane Doe, jane@example.com"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,40 @@
+{
+  "calls": [
+    {
+      "line": 35,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise documents.\n---\n[user|messages[0].content]\nStyle: plain\nDoc A."
+    },
+    {
+      "line": 36,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise documents.\n---\n[user|messages[0].content]\nStyle: bullets\nDoc B."
+    },
+    {
+      "line": 37,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: system⟧\n---\n[user|messages[0].content]\nWhat is DNS?"
+    },
+    {
+      "line": 38,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: system⟧\n---\n[user|messages[0].content]\nWhat is TCP?"
+    },
+    {
+      "line": 41,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise contracts.\n---\n[user|messages[0].content]\nStyle: plain\nDoc C."
+    }
+  ],
+  "issues": []
+}

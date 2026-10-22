@@ -1,0 +1,37 @@
+{
+  "calls": [
+    {
+      "line": 34,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou translate support replies.\nKeep emoji like 🎉 and 你好 exactly.\nLine one       continues here.\n---\n[user|messages[1].content]\nC:\\path\\\nnext\n---\n[user|messages[2].content]\nStep 1.\n  Step 2.\nText:\n{{text}}\nEnd.",
+      "textSources": [
+        {
+          "contentStart": 862,
+          "contentEnd": 936
+        },
+        {
+          "contentStart": 956,
+          "contentEnd": 989
+        },
+        {
+          "contentStart": 1010,
+          "contentEnd": 1024
+        },
+        {
+          "contentStart": 1061,
+          "contentEnd": 1092
+        },
+        {
+          "contentStart": 1389,
+          "contentEnd": 1396
+        },
+        {
+          "contentStart": 1402,
+          "contentEnd": 1408
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

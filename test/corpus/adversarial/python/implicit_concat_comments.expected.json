@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 27,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are a careful editor. Fix grammar only. Keep the author's voice. Never add facts.\n---\n[user|messages[1].content]\nEdit for {{audience}}. Return only the text.\nKeep \\n and \\t as typed.\n{{text}}\n---\n[assistant|messages[2].content]\nLine one, line two.\n---\n[user|messages[3].content]\nHello {{audience}}. Bye {{audience}}.\n---\n[user|messages[4].content]\nHi {{audience}}, see {{audience}}."
+    }
+  ],
+  "issues": []
+}

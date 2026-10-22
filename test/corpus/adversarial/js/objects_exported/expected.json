@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "src/bot.ts",
+      "line": 18,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nSort the ticket by urgency. Reply to the customer politely. Sort the ticket by urgency.\n---\n[user|messages[0].content]\nHello! {{ticket}} Thanks, the team. ⟦*: TONES.warm⟧ Be formal."
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nReply to {{user[\"name\"]}} about ticket {{ticket['id']}}.\n---\n[user|input]\nTitle: {{ticket[\"title\"]:{width}}}\nTags: {{\", \".join(ticket[\"tags\"])}}\nNote: {{f\"{user[\"tier\"]} customer\"}}"
+    }
+  ],
+  "issues": []
+}

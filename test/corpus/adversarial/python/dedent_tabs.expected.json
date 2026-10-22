@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 48,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\n\nYou write release notes.\n\tUse the past tense.\nKeep it short.\n\n---\n[user|messages[0].content]\n  Line A.\nLine B.\n    Four spaces.\n\tOne tab.\n\n---\n[user|messages[1].content]\nEscaped tab line.\nReal tab line.\nFirst.\nSecond.\n---\n[user|messages[2].content]\nTab line.\n        Deeper line.\n{{changes}}"
+    }
+  ],
+  "issues": []
+}

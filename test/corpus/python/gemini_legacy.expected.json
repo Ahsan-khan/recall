@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "google.generativeai.GenerativeModel",
+      "status": "complete",
+      "render": "[system|system_instruction]\nYou are a cat. Your name is Neko."
+    },
+    {
+      "line": 16,
+      "api": "google.generativeai.generate_content",
+      "status": "complete",
+      "render": "[user|arg0]\nGood morning! How are you?"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 26,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a research assistant. Follow these rules:\n1. Be honest.\n2. Be brief.\n3. Cite sources.\n---\n[user|messages[0].content]\nQuestion | {{question}}"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 8,
+      "api": "vercel.Agent",
+      "status": "complete",
+      "render": "[system|system]\nYou are a support agent. Use the tools when needed."
+    }
+  ],
+  "issues": []
+}

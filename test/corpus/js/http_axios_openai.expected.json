@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "openai.http",
+      "status": "complete",
+      "render": "[system|body.messages[0].content]\nYou write SQL.\n---\n[user|body.messages[1].content]\n{{question}}"
+    },
+    {
+      "line": 27,
+      "api": "openai.http",
+      "status": "complete",
+      "render": "[prompt|body.prompt]\nWrite a tagline for a bike shop."
+    }
+  ],
+  "issues": []
+}

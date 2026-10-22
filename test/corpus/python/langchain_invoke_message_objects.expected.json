@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "langchain.chat_model.invoke",
+      "status": "complete",
+      "render": "[system|arg0[0].content]\nTranslate the user's text into German.\n---\n[user|arg0[1].content]\nGood morning, how are you?"
+    }
+  ],
+  "issues": []
+}

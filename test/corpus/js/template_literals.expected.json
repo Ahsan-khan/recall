@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou write product blurbs.\nUse `backticks` only for code, and write ${price} literally when asked. Prices start at $5.\nNever use the word \"cheap\".\n---\n[user|input]\nProduct: {{product.name}} costs {{product.price.toFixed(2)}} USD. Audience: {{audience}}."
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,21 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nFirst line.\nSecond line.\n---\n[user|input]\nPath C:\\notes\nis fine.",
+      "textSources": [
+        {
+          "contentStart": 689,
+          "contentEnd": 713
+        },
+        {
+          "contentStart": 736,
+          "contentEnd": 758
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "pydantic_ai.Agent",
+      "status": "partial",
+      "render": "[system|system_prompt]\nYou are a support agent for Acme Bank.\n---\n[system|system_prompt]\n⟦*: add_customer_name⟧"
+    },
+    {
+      "line": 21,
+      "api": "pydantic_ai.Agent",
+      "status": "partial",
+      "render": "[instructions|instructions]\nExtract the order number and the items.\n---\n[instructions|instructions]\n⟦*: add_today⟧"
+    }
+  ],
+  "issues": []
+}

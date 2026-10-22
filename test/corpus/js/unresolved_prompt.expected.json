@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[system|system]\n⟦*: getSystemPrompt()⟧\n---\n[*|messages]\n⟦*: loadHistory(userId)⟧"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou narrate sports games.\n---\n[user|messages[0].content]\nDescribe the final goal."
+    }
+  ],
+  "issues": []
+}

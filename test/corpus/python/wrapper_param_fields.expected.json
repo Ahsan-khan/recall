@@ -1,0 +1,9 @@
+{
+  "calls": [
+    { "line": 33, "api": "anthropic.messages.create", "kind": "wrapper", "status": "complete", "render": "[system|system]\nWrite about cats.\n---\n[user|messages[0].content]\nGo." },
+    { "line": 34, "api": "anthropic.messages.create", "kind": "wrapper", "status": "complete", "render": "[system|system]\nWrite about dogs.\n---\n[user|messages[0].content]\nGo." },
+    { "line": 35, "api": "anthropic.messages.create", "kind": "wrapper", "status": "complete", "render": "[system|system]\nWrite about birds.\n---\n[user|messages[0].content]\nGo." },
+    { "line": 36, "api": "anthropic.messages.create", "kind": "wrapper", "status": "complete", "render": "[system|system]\nWrite about fish.\n  Be brief.\n\n---\n[user|messages[0].content]\nGo." }
+  ],
+  "issues": []
+}

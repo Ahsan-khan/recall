@@ -1,0 +1,18 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 15,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nWhat is a mutex?"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 21,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nTranslate English to French. Reply with one word.\n---\n[user|messages[0].content]\nTranslate: cat\n---\n[assistant|messages[1].content]\nchat\n---\n[user|messages[2].content]\nTranslate: {{word}}"
+    },
+    {
+      "line": 30,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nBonjour !"
+    }
+  ],
+  "issues": []
+}

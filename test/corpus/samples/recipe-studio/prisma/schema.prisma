@@ -1,0 +1,102 @@
+// Recipe Studio data model. Run `npm run db:migrate` after changing it.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String      @id @default(cuid())
+  email         String      @unique
+  displayName   String
+  householdSize Int         @default(2)
+  unitSystem    String      @default("us") // "metric" | "us"
+  diet          Json? // DietPreferences in src/lib/cooks.ts; null until the cook opens settings
+  createdAt     DateTime    @default(now())
+  sessions      Session[]
+  recipes       Recipe[]
+  importJobs    ImportJob[]
+  mealPlans     MealPlan[]
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+}
+
+model Recipe {
+  id           String        @id @default(cuid())
+  cookId       String
+  cook         User          @relation(fields: [cookId], references: [id], onDelete: Cascade)
+  title        String
+  intro        String?
+  cuisine      String?
+  servings     Int?
+  totalMinutes Int?
+  ingredients  Json // Ingredient[]
+  steps        Json // string[]
+  searchText   String        @default("") // lowercase ingredient names, for the planner's search
+  sourceUrl    String?
+  isVegetarian Boolean       @default(false)
+  basedOnId    String?
+  basedOn      Recipe?       @relation("Variants", fields: [basedOnId], references: [id], onDelete: SetNull)
+  variants     Recipe[]      @relation("Variants")
+  photos       RecipePhoto[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([cookId, updatedAt])
+}
+
+model RecipePhoto {
+  id        String   @id @default(cuid())
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  url       String
+  caption   String?
+  altText   String?
+  createdAt DateTime @default(now())
+}
+
+model ImportJob {
+  id        String   @id @default(cuid())
+  cookId    String
+  cook      User     @relation(fields: [cookId], references: [id], onDelete: Cascade)
+  url       String
+  status    String   @default("queued")
+  page      Json? // RecipePage, saved by the fetch step
+  draft     Json? // RecipeDraft, saved by the extract step and updated by the units step
+  intro     String?
+  recipeId  String?
+  error     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([cookId, createdAt])
+}
+
+model MealPlan {
+  id        String   @id @default(cuid())
+  cookId    String
+  cook      User     @relation(fields: [cookId], references: [id], onDelete: Cascade)
+  weekOf    DateTime @db.Date
+  days      Json // PlannedDay[]
+  createdAt DateTime @default(now())
+}
+
+// Swaps the test kitchen recommends for "Make it vegetarian". The food team edits these in
+// Prisma Studio, so changing them needs no deploy.
+model HouseSwap {
+  id          String  @id @default(cuid())
+  original    String
+  replacement String
+  note        String?
+  active      Boolean @default(true)
+  sortOrder   Int     @default(0)
+}

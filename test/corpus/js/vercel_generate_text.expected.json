@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|system]\nYou are a poet.\n---\n[user|prompt]\nWrite a haiku about the sea."
+    },
+    {
+      "line": 20,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are a librarian.\n---\n[user|messages[1].content]\nRecommend a book about {{question}}"
+    }
+  ],
+  "issues": []
+}

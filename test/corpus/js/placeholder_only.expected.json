@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[user|prompt]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

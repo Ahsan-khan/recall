@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 16,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "render": "[system|messages[0].content]\nName: Ada. Again: Ada.\n---\n[user|messages[1].content]\n⟦*: TEMPLATE.replace(\"NAME\", \"Bob\", 1)⟧\n---\n[user|messages[2].content]\n⟦*: TEMPLATE.replace(\"NAME\", \"Cy\", count=1)⟧ {{question}}"
+    }
+  ],
+  "issues": []
+}

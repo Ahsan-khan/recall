@@ -1,0 +1,35 @@
+{
+  "calls": [
+    {
+      "line": 16,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nSort tickets by urgency.\n---\n[user|messages[1].content]\n{{ticket}}"
+    },
+    {
+      "line": 26,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nSummarise in one line.\n---\n[user|messages[0].content]\n{{doc}}"
+    },
+    {
+      "line": 33,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nRewrite plainly.\n---\n[user|input]\n{{text}}"
+    },
+    {
+      "line": 38,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nFix: {{text}}"
+    },
+    {
+      "line": 42,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nShorten: {{text}}"
+    }
+  ],
+  "issues": []
+}

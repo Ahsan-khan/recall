@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nTab:\there, newline:\nnext, cr:\rback, quote: ' and \", backslash: \\, hex: A, uni: é, astral: 😀, vt:\u000b ff:\f bs:\b nul:\u0000 end.\n---\n[user|messages[1].content]\nLine one continues here, \"quoted\"."
+    }
+  ],
+  "issues": []
+}

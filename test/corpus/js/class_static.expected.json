@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "openai.responses.create",
+      "status": "partial",
+      "render": "[instructions|instructions]\nYou review essays for clarity. ⟦*: this.persona⟧\n---\n[user|input]\n{{essay}}"
+    }
+  ],
+  "issues": []
+}

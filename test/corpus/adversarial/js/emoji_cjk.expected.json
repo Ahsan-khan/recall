@@ -1,0 +1,25 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "google.genai.models.generateContent",
+      "status": "complete",
+      "render": "[system|config.systemInstruction]\n日本語で答えてください。 😀 😀 lone:\ud83d end\n---\n[user|contents]\nこんにちは、{{name}}さん！👩‍💻 今日は何をしますか？",
+      "textSources": [
+        {
+          "contentStart": 878,
+          "contentEnd": 953
+        },
+        {
+          "contentStart": 765,
+          "contentEnd": 783
+        },
+        {
+          "contentStart": 790,
+          "contentEnd": 841
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 10,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou write haiku.\n---\n[user|input]\nOne haiku about green tea."
+    }
+  ],
+  "issues": []
+}

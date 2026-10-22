@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 7,
+      "api": "mastra.Agent",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou route support tickets to the right team."
+    }
+  ],
+  "issues": []
+}

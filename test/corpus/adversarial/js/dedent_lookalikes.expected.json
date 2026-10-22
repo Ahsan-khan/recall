@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: dedent`\n      You are terse.\n    `⟧\n---\n[user|messages[0].content]\n⟦*: stripIndent`\n        Say hi.\n      `⟧\n---\n[assistant|messages[1].content]\nHi."
+    }
+  ],
+  "issues": []
+}

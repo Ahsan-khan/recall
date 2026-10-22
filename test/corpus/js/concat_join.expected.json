@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a chess coach.\nExplain the idea behind each move.\nSuggest one exercise.\n---\n[user|messages[0].content]\nPosition (FEN): {{position}}. What should White play?"
+    }
+  ],
+  "issues": []
+}

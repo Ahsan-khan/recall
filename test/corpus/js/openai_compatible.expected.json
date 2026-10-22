@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nSay hi from Groq."
+    },
+    {
+      "line": 18,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[user|input]\nSay hi from Azure."
+    }
+  ],
+  "issues": []
+}

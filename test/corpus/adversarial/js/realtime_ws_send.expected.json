@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 19,
+      "api": "openai.realtime.session.update",
+      "status": "complete",
+      "render": "[instructions|session.instructions]\nGreet {{callerName}}. {{VOICE_RULES}}"
+    },
+    {
+      "line": 21,
+      "api": "openai.realtime.session.update",
+      "status": "complete",
+      "render": "[instructions|session.instructions]\nNever give medical advice."
+    },
+    {
+      "line": 22,
+      "api": "openai.realtime.response.create",
+      "status": "complete",
+      "render": "[instructions|response.instructions]\nAsk how you can help.\n---\n[user|response.input[0].content]\nHello?"
+    }
+  ],
+  "issues": []
+}

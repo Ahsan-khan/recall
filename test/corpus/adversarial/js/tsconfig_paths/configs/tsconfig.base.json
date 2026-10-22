@@ -1,0 +1,12 @@
+{
+  // No baseUrl: TypeScript (4.1 and later) resolves these paths relative to this file's folder.
+  // "@prompts/*" has two targets, tried in order: the generated folder first, then src/prompts.
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "paths": {
+      "@prompts/*": ["../src/generated/*", "../src/prompts/*"],
+      "~lib": ["../src/lib/index.ts"]
+    }
+  }
+}

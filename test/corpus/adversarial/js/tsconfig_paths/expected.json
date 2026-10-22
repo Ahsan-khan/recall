@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "src/app/review.ts",
+      "line": 16,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou review pull requests. Be concise.\n---\n[user|messages[0].content]\nGenerated: summarise the diff.\n{{diff}}"
+    }
+  ],
+  "issues": []
+}

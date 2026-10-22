@@ -1,0 +1,33 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nLínea uno.\nLínea dos: {{note}}\nFin.\n---\n[user|messages[1].content]\nKeep\r\nthis CR LF. Join these lines.\n---\n[assistant|messages[2].content]\nTemplate join here. Raw\\d\nnext",
+      "textSources": [
+        {
+          "contentStart": 890,
+          "contentEnd": 915
+        },
+        {
+          "contentStart": 922,
+          "contentEnd": 928
+        },
+        {
+          "contentStart": 966,
+          "contentEnd": 1006
+        },
+        {
+          "contentStart": 1049,
+          "contentEnd": 1072
+        },
+        {
+          "contentStart": 1087,
+          "contentEnd": 1098
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

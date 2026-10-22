@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "openai.realtime.session.update",
+      "status": "complete",
+      "render": "[instructions|session.instructions]\nYou are a calm voice assistant for a bank."
+    },
+    {
+      "line": 23,
+      "api": "openai.realtime.response.create",
+      "status": "complete",
+      "render": "[instructions|response.instructions]\nGreet the caller by saying hello."
+    }
+  ],
+  "issues": []
+}

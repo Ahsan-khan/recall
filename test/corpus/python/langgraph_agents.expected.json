@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 15,
+      "api": "langgraph.create_react_agent",
+      "status": "complete",
+      "render": "[system|prompt]\nYou are a weather assistant. Use the tool before answering."
+    },
+    {
+      "line": 21,
+      "api": "langchain.create_agent",
+      "status": "complete",
+      "render": "[system|system_prompt]\nYou are a helpful weather bot."
+    }
+  ],
+  "issues": []
+}

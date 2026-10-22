@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 22,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "render": "[user|messages[0].content]\nWrite a haiku about autumn rain. Use a seasonal word.\n---\n[user|messages[1].content]\n⟦*: build_mood_prompt(\"happy\")⟧"
+    }
+  ],
+  "issues": []
+}

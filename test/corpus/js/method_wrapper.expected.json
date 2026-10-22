@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 25,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are the Acme support bot.\n---\n[user|messages[1].content]\nMy invoice is wrong."
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: markdown`You **always** answer in Markdown.`⟧\n---\n[user|messages[0].content]\nExplain HTTP caching."
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,25 @@
+{
+  "calls": [
+    {
+      "file": "crew.py",
+      "line": 9,
+      "api": "crewai.Agent",
+      "status": "complete",
+      "render": "[role|role]\nTechnical Writer\n---\n[goal|goal]\nExplain features clearly\n---\n[backstory|backstory]\nYou have written developer docs for ten years."
+    },
+    {
+      "file": "crew.py",
+      "line": 15,
+      "api": "crewai.Task",
+      "status": "complete",
+      "render": "[description|description]\nWrite release notes for version 3.0.\n---\n[expected_output|expected_output]\nFive bullet points."
+    }
+  ],
+  "issues": [
+    {
+      "file": "config/agents.yaml",
+      "line": 1,
+      "kind": "unsupported"
+    }
+  ]
+}

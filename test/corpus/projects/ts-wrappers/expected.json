@@ -1,0 +1,33 @@
+{
+  "calls": [
+    {
+      "file": "src/ai/unused.ts",
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou answer billing questions.\n---\n[user|messages[1].content]\n{{question}}"
+    },
+    {
+      "file": "src/routes/invoices.ts",
+      "line": 11,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou extract invoice fields as JSON.\n---\n[user|input]\nInvoice:\nACME Corp, total $120.00, due 2026-11-01"
+    },
+    {
+      "file": "src/routes/invoices.ts",
+      "line": 12,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou classify invoices as paid or unpaid.\n---\n[user|input]\nInvoice 77: paid in full"
+    },
+    {
+      "file": "src/routes/invoices.ts",
+      "line": 20,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou extract invoice fields as JSON.\n---\n[user|input]\nInvoice:\n{{rawBody}}"
+    }
+  ],
+  "issues": []
+}

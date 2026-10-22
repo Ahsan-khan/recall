@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: \"\\n\".join([f\"- {rule}\" for rule in rules])⟧\n---\n[user|messages[0].content]\n⟦*: \", \".join(tag.upper() for tag in tags)⟧\n---\n[user|messages[1].content]\n⟦*: \" / \".join(tags)⟧\n---\n[user|messages[2].content]\nalpha / beta"
+    }
+  ],
+  "issues": []
+}

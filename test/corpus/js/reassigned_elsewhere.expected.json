@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 22,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: persona⟧\n---\n[user|messages[0].content]\nQuestion: {{question}} ⟦*: PROMPTS.closing⟧"
+    }
+  ],
+  "issues": []
+}

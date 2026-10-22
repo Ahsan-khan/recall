@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 25,
+      "api": "openai.responses.create",
+      "status": "partial",
+      "render": "[instructions|instructions]\n⟦*: os.environ.get(\"SUPPORT_PROMPT\", \"You are support.\")⟧\n⟦*: fetch_prompt_from_db(\"footer\")⟧\n---\n[user|input]\n⟦*: build_rules()⟧{{question}}"
+    }
+  ],
+  "issues": []
+}

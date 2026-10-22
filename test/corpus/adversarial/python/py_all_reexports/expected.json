@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "app.py",
+      "line": 14,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: SYSTEM⟧\n---\n[user|messages[0].content]\nBase header. {{question}} Base footer."
+    }
+  ],
+  "issues": []
+}

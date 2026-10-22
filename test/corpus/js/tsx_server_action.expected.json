@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "vercel.generateText",
+      "status": "partial",
+      "render": "[system|system]\nSummarise the text in one sentence.\n---\n[user|prompt]\n⟦*: String(formData.get('text'))⟧"
+    }
+  ],
+  "issues": []
+}

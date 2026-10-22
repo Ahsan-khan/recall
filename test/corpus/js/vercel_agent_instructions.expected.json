@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "vercel.Agent",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou research topics and cite sources."
+    }
+  ],
+  "issues": []
+}

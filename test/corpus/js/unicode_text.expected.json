@@ -1,0 +1,29 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\n你是一个乐于助人的助手。请用中文回答。🤖✨\n---\n[user|messages[0].content]\n👩‍💻 {{userName}} 说：こんにちは！ café ❤️ 🇵🇰 مرحبا 𠀋\n---\n[assistant|messages[1].content]\nété 😀 😀 ok",
+      "textSources": [
+        {
+          "contentStart": 582,
+          "contentEnd": 646
+        },
+        {
+          "contentStart": 866,
+          "contentEnd": 878
+        },
+        {
+          "contentStart": 889,
+          "contentEnd": 953
+        },
+        {
+          "contentStart": 995,
+          "contentEnd": 1034
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,45 @@
+{
+  "calls": [
+    {
+      "line": 25,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are 小助手 🤖, a bilingual helper.\nGreet with 👋🏽 and sign off with 🇯🇵.\nFamily: 👨‍👩‍👧‍👦 — keep ZWJ sequences intact.\n中文回答。保留\"引号\"和 'apostrophes'。\n---\n[user|messages[0].content]\nHi {{name}} 👋! Café ☕ at {{name!s:🎉>5}} — 日本語 OK.\n---\n[user|messages[1].content]\n😀 equals 😀; café equals café; A equals A\nShe said \"\"\"hello\"\"\" and left.",
+      "textSources": [
+        {
+          "contentStart": 566,
+          "contentEnd": 723
+        },
+        {
+          "contentStart": 746,
+          "contentEnd": 795
+        },
+        {
+          "contentStart": 1144,
+          "contentEnd": 1147
+        },
+        {
+          "contentStart": 1153,
+          "contentEnd": 1173
+        },
+        {
+          "contentStart": 1188,
+          "contentEnd": 1206
+        },
+        {
+          "contentStart": 811,
+          "contentEnd": 872
+        },
+        {
+          "contentStart": 1263,
+          "contentEnd": 1265
+        },
+        {
+          "contentStart": 887,
+          "contentEnd": 917
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

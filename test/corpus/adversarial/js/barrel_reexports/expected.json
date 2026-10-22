@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "src/chat.ts",
+      "line": 16,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are the Acme assistant. Barrel wins. Never share internal links. Be friendly. Be formal. Prices exclude VAT.\n---\n[user|messages[1].content]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

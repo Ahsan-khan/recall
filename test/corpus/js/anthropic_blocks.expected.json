@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a contract reviewer. Flag risky clauses.\n---\n[user|messages[0].content]\n{{{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: imageData } }}}What does this clause mean?"
+    }
+  ],
+  "issues": []
+}

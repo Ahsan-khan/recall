@@ -1,0 +1,25 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nRésumé reviewer: be kind, be specific — and brief.\n---\n[user|input]\nHere is my résumé:\n{{cvText}}\nThanks!",
+      "textSources": [
+        {
+          "contentStart": 560,
+          "contentEnd": 614
+        },
+        {
+          "contentStart": 630,
+          "contentEnd": 652
+        },
+        {
+          "contentStart": 661,
+          "contentEnd": 670
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

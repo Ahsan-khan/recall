@@ -1,0 +1,62 @@
+{
+  "name": "recall",
+  "productName": "Recall",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Recall finds every prompt your code sends to AI, shows the workflows as a swimlane board, edits prompts in place in the real file, and double-checks them with Claude.",
+  "main": "src/main/main.js",
+  "author": "AKhan",
+  "scripts": {
+    "start": "node scripts/run-electron.js .",
+    "test": "node --test \"test/unit/**/*.test.js\" \"src/main/tests/*.test.js\" \"src/renderer/fixtures/*.test.js\" && node test/run-corpus.js",
+    "test:samples": "node test/run-corpus.js --samples",
+    "scan": "node src/cli/scan.js",
+    "icon": "node scripts/run-electron.js scripts/make-icon.js",
+    "pack": "electron-builder --win --dir --x64",
+    "dist": "electron-builder --win nsis --x64",
+    "samples": "node scripts/make-sample-repos.js",
+    "designs": "node scripts/run-electron.js design/viewer.js"
+  },
+  "build": {
+    "appId": "com.akhan.recall",
+    "productName": "Recall",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "asar": false,
+    "npmRebuild": false,
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "package.json",
+      "!src/renderer/fixtures/**",
+      "!src/main/tests/**",
+      "!**/*.map",
+      "!**/node_modules/tree-sitter-python/{src,bindings,prebuilds,queries,binding.gyp,grammar.js}{,/**}",
+      "!**/node_modules/web-tree-sitter/debug{,/**}"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Recall",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "electron": "44.4.5",
+    "electron-builder": "26.15.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.135.0",
+    "tree-sitter-python": "0.25.0",
+    "typescript": "6.0.3",
+    "web-tree-sitter": "0.27.1"
+  }
+}

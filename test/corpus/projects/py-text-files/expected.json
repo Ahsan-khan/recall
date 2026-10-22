@@ -1,0 +1,26 @@
+{
+  "calls": [
+    {
+      "file": "app.py",
+      "line": 20,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are the Acme help desk.\nAnswer in plain English.\nFriendly, short sentences.\n---\n[user|messages[0].content]\n{{q}}"
+    },
+    {
+      "file": "app.py",
+      "line": 29,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nFriendly, short sentences.\n---\n[user|messages[0].content]\n{{q}}\nThanks for contacting Acme.\n"
+    },
+    {
+      "file": "reports.py",
+      "line": 13,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nFriendly, short sentences.\n---\n[user|input]\n{{summary}}"
+    }
+  ],
+  "issues": []
+}

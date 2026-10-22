@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "src/bot.ts",
+      "line": 13,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are the Acme support bot.\n---\n[user|input]\n{{question}}\n\nThanks for writing to Acme."
+    }
+  ],
+  "issues": []
+}

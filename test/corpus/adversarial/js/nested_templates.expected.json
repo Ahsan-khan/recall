@@ -1,0 +1,45 @@
+{
+  "calls": [
+    {
+      "line": 14,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nTone: {{`very ${TONE}`}}. Prices like ${{'{price}'}} stay as written.\n---\n[user|messages[1].content]\n{{{name}}}{{vip ? `VIP ${name}` : ''}}$\n---\n[assistant|messages[2].content]\nItems:\n{{items.map((i) => `- ${i}`).join('\\n')}}\nEnd",
+      "textSources": [
+        {
+          "contentStart": 832,
+          "contentEnd": 838
+        },
+        {
+          "contentStart": 855,
+          "contentEnd": 870
+        },
+        {
+          "contentStart": 882,
+          "contentEnd": 899
+        },
+        {
+          "contentStart": 936,
+          "contentEnd": 937
+        },
+        {
+          "contentStart": 944,
+          "contentEnd": 945
+        },
+        {
+          "contentStart": 972,
+          "contentEnd": 973
+        },
+        {
+          "contentStart": 1015,
+          "contentEnd": 1023
+        },
+        {
+          "contentStart": 1063,
+          "contentEnd": 1068
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

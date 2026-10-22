@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 25,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nYou are a nutritionist. Suggest one dinner. List the ingredients.\n---\n[user|messages[0].content]\nDiet: {{diet}}. ⟦*: note⟧ ⟦*: extra⟧"
+    }
+  ],
+  "issues": []
+}

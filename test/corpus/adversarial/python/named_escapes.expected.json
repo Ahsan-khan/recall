@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\n• Point one \\N{BULLET} stays as typed—\n---\n[user|messages[0].content]\n• {{item}}\n---\n[user|messages[1].content]\n\\N{{item}}"
+    }
+  ],
+  "issues": []
+}

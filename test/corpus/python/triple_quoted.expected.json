@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 18,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are \"Max\", a helpful bot.\nSay 'yes' or \"no\" only when asked a yes/no question. This sentence continues the line above.\n\n---\n[user|messages[1].content]\nQ: Is water wet?\nA: \"It depends.\""
+    }
+  ],
+  "issues": []
+}

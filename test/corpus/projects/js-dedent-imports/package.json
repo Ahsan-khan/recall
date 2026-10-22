@@ -1,0 +1,10 @@
+{
+  "name": "dedent-imports-demo",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/sdk": "0.135.0",
+    "common-tags": "1.8.2",
+    "dedent": "1.5.3",
+    "outdent": "0.8.0"
+  }
+}

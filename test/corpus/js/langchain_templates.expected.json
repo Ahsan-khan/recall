@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 10,
+      "api": "langchain.ChatPromptTemplate.fromTemplate",
+      "status": "complete",
+      "render": "[user|arg0]\nTell me a joke about {{topic}}."
+    },
+    {
+      "line": 12,
+      "api": "langchain.PromptTemplate.fromTemplate",
+      "status": "complete",
+      "render": "[template|arg0]\nSummarise in {{nWords}} words:\n\n{{text}}"
+    },
+    {
+      "line": 14,
+      "api": "langchain.PromptTemplate",
+      "status": "complete",
+      "render": "[template|template]\nTranslate to {{language}}: {{sentence}}"
+    }
+  ],
+  "issues": []
+}

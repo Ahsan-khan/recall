@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="royal">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Recall</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-view="start">
+  <header class="top" id="top">
+    <div class="top-l">
+      <div class="brand"><span class="mark" aria-hidden="true">{ }</span>Recall</div>
+      <span class="slash" aria-hidden="true" id="slash" hidden>/</span>
+      <button class="proj" id="proj" data-act="menu-projects" aria-haspopup="menu" hidden></button>
+    </div>
+    <button class="jump" id="jump" data-act="jump" aria-label="Jump to a prompt (Ctrl+K)" hidden>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M13 13l4 4" /></svg>
+      <span>Jump to a prompt</span><kbd>Ctrl K</kbd>
+    </button>
+    <div class="top-r">
+      <span class="scanline" id="scanline" aria-live="polite"></span>
+      <button class="btn quiet small" id="stop" data-act="cancel" hidden>Stop</button>
+      <button class="btn" id="scan" data-act="scan" hidden>Scan</button>
+      <button class="theme" id="theme" data-act="theme" title="Theme: Alt+1 Royal, Alt+2 Nord"><i aria-hidden="true"></i><span></span></button>
+      <button class="icon-btn" id="settings-btn" data-act="settings" title="Settings (Ctrl+,)" aria-label="Settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.6" /><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6" /></svg>
+      </button>
+    </div>
+  </header>
+  <div class="shell" id="shell">
+    <main class="map" id="map" aria-label="How your prompts are organized"></main>
+    <aside class="panel" id="panel" aria-label="Prompt" hidden></aside>
+  </div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <p class="sr-only" id="live" aria-live="polite"></p>
+
+  <script src="logic.js"></script>
+  <script src="mapmodel.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

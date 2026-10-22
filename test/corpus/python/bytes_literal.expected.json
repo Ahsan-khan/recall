@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "render": "[system|messages[0].content]\nYou echo what you receive.\n---\n[user|messages[1].content]\n⟦*: b\"raw bytes prompt\"⟧"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 67,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nPlain frozen custom.\n---\n[user|messages[0].content]\n⟦*: TUPLE_CFG.system⟧\n---\n[user|messages[1].content]\nAlias custom.\n---\n[user|messages[2].content]\n⟦*: FROZEN_CFG.system⟧\n---\n[user|messages[3].content]\n⟦*: ATTRS_CFG.system⟧\n---\n[user|messages[4].content]\n⟦*: MODEL_CFG.system⟧\n---\n[user|messages[5].content]\n{{question}}"
+    }
+  ],
+  "issues": []
+}

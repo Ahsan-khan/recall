@@ -1,0 +1,29 @@
+{
+  "calls": [
+    {
+      "file": "src/direct.ts",
+      "line": 4,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nAnswer briefly.\n---\n[user|messages[1].content]\nWhat is DNS?"
+    },
+    {
+      "file": "src/renamed.ts",
+      "line": 4,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nAnswer briefly.\n---\n[user|messages[1].content]\nWhat is TCP?"
+    },
+    {
+      "file": "src/viaDefault.ts",
+      "line": 5,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nAnswer briefly.\n---\n[user|messages[1].content]\nWhat is UDP?"
+    }
+  ],
+  "issues": []
+}

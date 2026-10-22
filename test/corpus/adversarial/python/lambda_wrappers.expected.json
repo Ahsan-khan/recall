@@ -1,0 +1,24 @@
+{
+  "calls": [
+    {
+      "line": 21,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nSummarise in one line.\n---\n[user|messages[0].content]\nText: {{t}}"
+    },
+    {
+      "line": 31,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nAnswer in one word.\n---\n[user|messages[0].content]\nCapital of France?"
+    },
+    {
+      "line": 34,
+      "api": "anthropic.messages.create",
+      "status": "unresolved",
+      "render": "[user|messages[0].content]\n⟦*: question⟧"
+    }
+  ],
+  "issues": []
+}

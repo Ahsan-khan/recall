@@ -1,0 +1,10 @@
+{
+  "concierge": {
+    "greeting": "Thank you for calling {hotel}. This is the concierge line. How can I help you?",
+    "languageLine": "Speak English with this caller. If they speak another language to you, switch to that language and stay in it for the rest of the call."
+  },
+  "sms": {
+    "housekeepingConfirmed": "{hotel}: we have let housekeeping know about your request for room {room}. Reply to this message if you need anything else.",
+    "tableBooked": "{hotel}: your table for {partySize} at {restaurant} is booked for {time}. To change it, please call the front desk."
+  }
+}

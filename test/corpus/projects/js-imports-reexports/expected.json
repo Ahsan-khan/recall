@@ -1,0 +1,19 @@
+{
+  "calls": [
+    {
+      "file": "src/chat.ts",
+      "line": 14,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are the Shopwise assistant. Always answer in English.\n---\n[user|messages[1].content]\nHi there! {{question}}\n---\n[assistant|messages[2].content]\nAlways answer in English."
+    },
+    {
+      "file": "src/legacy/reply.cjs",
+      "line": 13,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nBe upbeat. Prices may change.\n---\n[user|messages[0].content]\n{{text}}\nCheers!"
+    }
+  ],
+  "issues": []
+}

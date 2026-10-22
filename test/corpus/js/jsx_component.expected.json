@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 23,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou answer questions about our product in one line.\n---\n[user|messages[0].content]\nWhat does Pro cost?"
+    }
+  ],
+  "issues": []
+}

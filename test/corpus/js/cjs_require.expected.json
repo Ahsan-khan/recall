@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou convert recipes to metric units.\n---\n[user|messages[1].content]\nRecipe:\n{{recipe}}"
+    }
+  ],
+  "issues": []
+}

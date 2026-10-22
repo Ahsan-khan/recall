@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 21,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\n⟦*: system⟧\n---\n[user|messages[0].content]\nStyle: ⟦*: STYLE⟧. {{question}}\n---\n[assistant|messages[1].content]\n⟦*: \"Sure.\" if premium else \"OK.\"⟧"
+    }
+  ],
+  "issues": []
+}

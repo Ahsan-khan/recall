@@ -1,0 +1,3 @@
+# Store every file byte for byte. The test corpus has files that must keep exact
+# line endings (CRLF, LF, lone CR) and BOMs, so git must never convert them.
+* -text

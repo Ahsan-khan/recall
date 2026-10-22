@@ -1,0 +1,21 @@
+{
+  "calls": [
+    {
+      "line": 10,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nRésumé reviewer: be kind, be specific.\n---\n[user|messages[0].content]\nHere is my résumé — what should I fix first?",
+      "textSources": [
+        {
+          "contentStart": 447,
+          "contentEnd": 487
+        },
+        {
+          "contentStart": 533,
+          "contentEnd": 581
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

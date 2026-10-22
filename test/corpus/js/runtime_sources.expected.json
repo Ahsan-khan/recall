@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 15,
+      "api": "openai.responses.create",
+      "status": "partial",
+      "render": "[instructions|instructions]\n⟦*: process.env.SUPPORT_PROMPT⟧\n⟦*: await loadPrompt('footer')⟧\n---\n[user|input]\n⟦*: RULES.map((r) => `- ${r}`).join('\\n')⟧\n{{question}}"
+    }
+  ],
+  "issues": []
+}

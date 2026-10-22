@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 15,
+      "api": "openai.agents.Agent",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou only respond in haikus."
+    },
+    {
+      "line": 20,
+      "api": "openai.agents.Agent",
+      "status": "unresolved",
+      "render": "[instructions|instructions]\n⟦*: dynamic_instructions⟧"
+    }
+  ],
+  "issues": []
+}

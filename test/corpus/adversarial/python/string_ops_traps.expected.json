@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 22,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "render": "[system|messages[0].content]\n============\n⟦*: \"be concise\".upper()⟧\n---\n[user|messages[1].content]\n Keep the core. |Heading|Plain strip.\n---\n[user|messages[2].content]\n⟦*: \"Hello world\"[:5]⟧ ⟦*: \"> Quoted line\".removeprefix(\"> \")⟧ {{question}}"
+    }
+  ],
+  "issues": []
+}

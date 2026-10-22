@@ -1,0 +1,33 @@
+{
+  "calls": [
+    {
+      "file": "jobs.py",
+      "line": 13,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise documents for busy managers.\n---\n[user|messages[0].content]\nSummarise this:\nTicket body: Printer is on fire."
+    },
+    {
+      "file": "jobs.py",
+      "line": 14,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise documents for busy managers.\n---\n[user|messages[0].content]\nSummarise this:\nQuarterly revenue grew 4%."
+    },
+    {
+      "file": "jobs.py",
+      "line": 15,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou tag tickets.\n---\n[user|messages[0].content]\nTags for: Login page is slow."
+    },
+    {
+      "file": "jobs.py",
+      "line": 19,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise documents for busy managers.\n---\n[user|messages[0].content]\nSummarise this:\nTicket body: {{user_text}}"
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 11,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[instructions|instructions]\nYou are a terse librarian.\n---\n[user|input]\nRecommend one book about rivers."
+    },
+    {
+      "line": 19,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "render": "[developer|input[0].content]\nAnswer in French.\n---\n[user|input[1].content]\nWhat is the capital of Peru?"
+    }
+  ],
+  "issues": []
+}

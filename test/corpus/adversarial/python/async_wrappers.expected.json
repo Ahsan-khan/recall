@@ -1,0 +1,25 @@
+{
+  "calls": [
+    {
+      "line": 26,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou are quick.\n---\n[user|messages[0].content]\nPing?"
+    },
+    {
+      "line": 27,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou are slow.\n---\n[user|messages[0].content]\nPong?"
+    },
+    {
+      "line": 29,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nYou stream.\n---\n[user|messages[0].content]\n⟦*: first⟧⟦*: second⟧"
+    }
+  ],
+  "issues": []
+}

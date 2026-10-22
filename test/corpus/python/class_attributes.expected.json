@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 22,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "render": "[system|system]\nYou summarise meeting notes into five bullets. Always be polite. ⟦*: self.persona⟧\n---\n[user|messages[0].content]\n{{notes}}\n\nEnd with a one-line action list."
+    },
+    {
+      "line": 31,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou summarise meeting notes into five bullets.\n---\n[user|messages[0].content]\nSummarise: nothing happened."
+    }
+  ],
+  "issues": []
+}

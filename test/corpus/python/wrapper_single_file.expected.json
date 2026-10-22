@@ -1,0 +1,23 @@
+{
+  "calls": [
+    {
+      "line": 23,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou answer trivia.\n---\n[user|messages[0].content]\n{{question}}"
+    },
+    {
+      "line": 31,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nWhat is the capital of Japan?"
+    },
+    {
+      "line": 32,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nName the longest river in Africa."
+    }
+  ],
+  "issues": []
+}

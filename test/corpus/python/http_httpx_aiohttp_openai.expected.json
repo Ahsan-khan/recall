@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 13,
+      "api": "openai.http",
+      "status": "complete",
+      "render": "[system|body.messages[0].content]\nYou write SQL.\n---\n[user|body.messages[1].content]\nCount the rows in the orders table."
+    },
+    {
+      "line": 27,
+      "api": "openai.http",
+      "status": "complete",
+      "render": "[instructions|body.instructions]\nBe brief.\n---\n[user|body.input]\nDefine entropy."
+    }
+  ],
+  "issues": []
+}

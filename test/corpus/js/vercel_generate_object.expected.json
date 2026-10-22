@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "vercel.generateObject",
+      "status": "complete",
+      "render": "[system|system]\nYou are a chef.\n---\n[user|prompt]\nGive me a recipe for {{dish}}."
+    },
+    {
+      "line": 22,
+      "api": "vercel.generateObject",
+      "status": "complete",
+      "render": "[user|prompt]\nGive me a recipe for pancakes."
+    }
+  ],
+  "issues": []
+}

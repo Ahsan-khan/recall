@@ -1,0 +1,29 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nPing?"
+    },
+    {
+      "line": 18,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nPong?"
+    },
+    {
+      "line": 24,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nSay hi from Azure."
+    },
+    {
+      "line": 30,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nSay hi from Groq."
+    }
+  ],
+  "issues": []
+}

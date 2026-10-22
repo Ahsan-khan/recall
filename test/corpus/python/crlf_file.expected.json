@@ -1,0 +1,41 @@
+{
+  "calls": [
+    {
+      "line": 17,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are a release-notes writer.\nGroup changes by area.\nKeep each line short.\n---\n[user|messages[1].content]\nVersion 2.1:\n- Faster sync\n- New icons\n---\n[assistant|messages[2].content]\nNoted. Anything else?\n---\n[user|messages[3].content]\nLabel: {{version_label}}\nDone.",
+      "textSources": [
+        {
+          "contentStart": 516,
+          "contentEnd": 594
+        },
+        {
+          "contentStart": 820,
+          "contentEnd": 834
+        },
+        {
+          "contentStart": 878,
+          "contentEnd": 893
+        },
+        {
+          "contentStart": 937,
+          "contentEnd": 948
+        },
+        {
+          "contentStart": 999,
+          "contentEnd": 1023
+        },
+        {
+          "contentStart": 1072,
+          "contentEnd": 1079
+        },
+        {
+          "contentStart": 1094,
+          "contentEnd": 1101
+        }
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 31,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a code tutor.\n\nExplain one concept at a time.\nUse short sentences.\nGive one example.\n---\n[user|messages[0].content]\nTopic: {{topic}}. End with a question."
+    }
+  ],
+  "issues": []
+}

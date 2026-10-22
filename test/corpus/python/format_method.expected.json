@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 15,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou write for {{brand}} and {{partner}}.\n---\n[user|messages[1].content]\nWrite a {{length}}-word {{kind}} about {{subject}}. Keep {braces} as they are."
+    }
+  ],
+  "issues": []
+}

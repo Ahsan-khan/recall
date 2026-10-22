@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 17,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou are a math tutor.\n---\n[user|messages[1].content]\nWhat is 2 + 2?\n---\n[assistant|messages[2].content]\n4\n---\n[user|messages[3].content]\n{{question}}"
+    },
+    {
+      "line": 24,
+      "api": "openai.chat.completions.create",
+      "status": "unresolved",
+      "render": "[*|messages]\n⟦*: messages⟧"
+    }
+  ],
+  "issues": []
+}

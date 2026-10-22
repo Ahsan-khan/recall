@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "render": "[system|system]\nYou are a weather reporter.\n  Mention the temperature first.\nThen the wind.\n---\n[user|prompt]\nWhat is the weather like today?"
+    }
+  ],
+  "issues": []
+}

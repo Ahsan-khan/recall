@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 9,
+      "api": "llamaindex.PromptTemplate",
+      "status": "complete",
+      "render": "[template|template]\nContext:\n{{context}}\nAnswer the question: {{query}}\n"
+    },
+    {
+      "line": 15,
+      "api": "llamaindex.systemPrompt",
+      "status": "complete",
+      "render": "[system|systemPrompt]\nYou answer billing questions only."
+    }
+  ],
+  "issues": []
+}

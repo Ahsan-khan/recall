@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {
+      "file": "src/app/handler.ts",
+      "line": 14,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are a support agent for Nimbus.\nAnswer in two sentences.\nBe accurate.\n---\n[user|messages[0].content]\n{{ticket}}\n\n— The Nimbus team"
+    }
+  ],
+  "issues": []
+}

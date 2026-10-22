@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 17,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "render": "[system|messages[0].content]\nBe warm. Thanks for asking!\n---\n[user|messages[1].content]\n{{question}} (⟦*: exports.MODE⟧)"
+    }
+  ],
+  "issues": []
+}

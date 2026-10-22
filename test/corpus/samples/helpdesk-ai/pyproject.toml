@@ -1,0 +1,52 @@
+[project]
+name = "helpdesk-ai"
+version = "0.9.0"
+description = "Tallyfern's support backend: ticket triage, reply drafts and escalation briefs."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi==0.118.0",
+    "uvicorn[standard]==0.37.0",
+    "python-multipart==0.0.20",
+    "pydantic==2.11.9",
+    "pydantic-settings==2.11.0",
+    "sqlalchemy[asyncio]==2.0.43",
+    "aiosqlite==0.21.0",
+    "httpx==0.28.1",
+    "apscheduler==3.11.0",
+    "openai==2.3.0",
+    "anthropic==0.69.0",
+    "langchain-core==0.3.79",
+    "langchain-openai==0.3.35",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.4.2",
+    "pytest-asyncio==1.2.0",
+    "ruff==0.13.3",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+"app.workflows.replies" = ["prompts/*.md"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# Prompt text lives in long string lines on purpose; the formatter handles code.
+ignore = ["E501"]

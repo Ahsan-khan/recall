@@ -1,0 +1,19 @@
+{
+  "calls": [
+    {
+      "file": "main.py",
+      "line": 15,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou are the Acme onboarding assistant.\n---\n[user|messages[0].content]\nWelcome aboard! Keep it under 50 words. {{name}}"
+    },
+    {
+      "file": "support/triage.py",
+      "line": 15,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou triage tickets by urgency. Labels: low, medium, high\n---\n[user|messages[1].content]\n{{ticket}}"
+    }
+  ],
+  "issues": []
+}
