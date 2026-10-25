@@ -1,0 +1,8 @@
+{
+  "calls": [],
+  "issues": [],
+  "templates": [
+    { "line": 4, "api": "source.template", "kind": "template", "status": "complete", "render": "[template|DEFAULT_SYSTEM_PROMPT]\nBe precise." },
+    { "line": 5, "api": "source.template", "kind": "template", "status": "complete", "render": "[template|DEFAULT_USER_TEMPLATE]\nGoal: {goal}" }
+  ]
+}

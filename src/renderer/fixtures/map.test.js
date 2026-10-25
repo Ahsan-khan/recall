@@ -20,6 +20,15 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 const byName = (inv, name) => inv.calls.find((c) => c.name === name);
 const names = (g) => g.steps.map((s) => s.name);
 
+test('source templates stay separate from AI calls and remain reachable without workflows', () => {
+  const template = { ...clone(sample.calls[0]), id: 'source-template', sourceOnly: true, name: 'Default system prompt' };
+  const m = M.buildModel({ calls: [], templates: [template], issues: [], flows: [], standalone: [], testCalls: [] });
+  assert.deepEqual(m.groups.map((g) => g.name), ['Source templates']);
+  assert.equal(m.byId.get(template.id).call.sourceOnly, true);
+  assert.equal(M.statsOf(m).prompts, 0, 'a definition does not inflate the AI call count');
+  assert.equal(M.statsOf(m).fresh, 0, 'a source template is not waiting for runtime verification');
+});
+
 test('test files follow the contract’s rule', () => {
   for (const f of ['tests/a.py', 'src/test/b.js', 'web/__tests__/c.ts', 'spec/d.rb', 'a/b.test.ts', 'a/b.spec.js', 'pkg/test_x.py', 'pkg/x_test.py']) assert.equal(M.isTestFile(f), true, f);
   for (const f of ['src/testing/a.py', 'contest.py', 'latest/b.js', 'src/attest.ts', 'a/testdata.py', 'my_tests.py']) assert.equal(M.isTestFile(f), false, f);

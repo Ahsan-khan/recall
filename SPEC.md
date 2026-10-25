@@ -81,6 +81,7 @@ All offsets are **UTF-8 byte offsets into the file's raw bytes**, including a BO
  *            verified: number, mismatch: number, unchecked: number, issues: number },
  *   files: Array<{ path: string, language: 'python'|'javascript'|'typescript', sha256: string, size: number, ai: boolean }>,
  *   calls: CallSite[],
+ *   templates?: SourceTemplate[], // exact source definitions, separate from model calls
  *   issues: Issue[],
  *   flows: Flow[],                    // the AI workflows worked out from the code (core/flows.js)
  *   standalone: string[],             // ids of AI calls outside test files and outside every workflow
@@ -309,6 +310,7 @@ Each analyzer turns every call site into a CallSite. For each slot, it evaluates
     - an object/dict literal member with a literal key (`PROMPTS["a"]`, `PROMPTS.a`);
     - an import from a project file (Python relative and absolute imports resolved against the project root and its `src/`; JS relative imports, `index` files, `tsconfig.json` `paths`/`baseUrl`, re-exports, `export default`, `module.exports = {...}`, `exports.X = ...`).
   - Straight-line `+=` with literals in the same block is allowed. Anything conditional or reassigned → dynamic ("assigned in more than one place").
+  - When reading one prompt field through Python `**request`, a direct assignment to a different, exactly known dictionary key does not invalidate that field. Writes to the prompt key, unknown keys, nested mutations and unsafe aliases remain dynamic. A check for one field must never be reused as a check of the whole dictionary.
   - Resolve recursively, with a depth limit of 12 and a cycle guard.
 - **Function parameters** → a placeholder (`origin: 'param'`). This makes the enclosing function a **wrapper candidate** (next item).
 - **Wrappers:**
@@ -327,6 +329,12 @@ Each analyzer turns every call site into a CallSite. For each slot, it evaluates
   - A list/array literal → one part per item, in order.
   - A list built by appends/pushes in straight-line code before the call → parts in that order.
   - Anything else → one dynamic part.
+
+### Source templates
+
+Python module-level definitions named with `prompt` or `instructions`, or a role such as `system` / `user` followed by `template`, are also read when they have a single unconditional binding that resolves to text. Ordinary HTML and SQL templates are not included. Definitions already represented by an AI call's text are omitted. They are returned separately in `inventory.templates`, with stable ids, exact SourceRefs, `sourceOnly: true`, and `api.id: 'source.template'` / `api.kind: 'template'`.
+
+These are source definitions, not proof of the text sent at runtime. The app must label that distinction and must not count or verify them as AI calls. Runtime branches and instance state remain marked. Editing a source template uses the same scanned-source authorization, file hash, encoding, reparse, whole-project rereading and atomic-write checks as an AI prompt; the rereading includes source templates too.
 
 ### Literal decoding: the exact rules
 
@@ -445,6 +453,15 @@ There are no git operations and no new files.
 
 ### Renderer (`src/renderer/`)
 
+**Current contract, v0.2.2 (2026-10-25):** the approved Stone workspace uses cream surfaces, a burgundy sidebar and coral, blue and amber workflow accents. Its emblem is layered prompt cards with a return arrow, a prompt glyph and an AI chip. Geist is used for UI text, Geist Mono for code. `workspace.css` extends the existing editor styles. Royal and Nord remain available; the native title bar follows the selected theme.
+
+The sidebar switches between Workflows, All prompts and Source templates. Workflow lanes use shared step columns and cards with readable excerpts. With no workflows and readable source templates, a newly opened project starts on Source templates. The panel preserves editing, locked runtime pieces, shared-source notices, exact diff review, Save and Undo. Source definitions explicitly say runtime text may differ; they do not count as verified model calls. Navigation preserves unsaved edits. Alt+1 / Alt+2 retain Royal / Nord, and Alt+3 selects Stone.
+
+The top bar contains the project breadcrumb, prompt search, scan/stop progress and theme control. The sidebar contains the project picker and Settings. The renderer remains sandboxed, without Node or network access. Tests and captures use offscreen windows only.
+
+<details>
+<summary>Historical v0.1 renderer specification (superseded)</summary>
+
 **Look:** deep green, taken from the Recaller app.
 - Colours: top bar `#082a1f`, canvas gradient `#145640 → #0e3a2b → #06231a`, white panels, ink `#0c2a1d`.
 - Fonts: Geist (UI), Instrument Sans (titles), Geist Mono (code), bundled in `src/renderer/fonts` (originally copied from the Recaller app).
@@ -487,6 +504,8 @@ There are no git operations and no new files.
 - thin lines (SVG overlay) between dots whose prompts share a segment;
 - issues shown as small marks on their file;
 - clicking a dot opens the same prompt panel as the List view, docked on the right.
+
+</details>
 
 ## 9. Tests
 

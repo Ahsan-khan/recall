@@ -209,6 +209,7 @@ function createElectron({ appData, encryption = true, lock = true, isPackaged = 
     focus() { this.focused = (this.focused || 0) + 1; }
     restore() {}
     maximize() { this.maximizeCalled = true; }
+    setTitleBarOverlay(value) { this.titleBarOverlay = value; }
     isDestroyed() { return this.destroyed; }
     isVisible() { return this.visible; }
     isMaximized() { return false; }
@@ -352,8 +353,8 @@ test('the window is isolated and sandboxed, with the hidden title bar and overla
   assert.equal(o.title, 'Recall');
   assert.equal(o.show, false);
   assert.equal(o.titleBarStyle, 'hidden');
-  if (process.platform !== 'darwin') assert.deepEqual(o.titleBarOverlay, { color: '#082a1f', symbolColor: '#e7f7ee', height: 48 });
-  assert.equal(o.backgroundColor, '#082a1f');
+  if (process.platform !== 'darwin') assert.deepEqual(o.titleBarOverlay, { color: '#f5f3ee', symbolColor: '#33282b', height: 60 });
+  assert.equal(o.backgroundColor, '#f5f3ee');
   const w = o.webPreferences;
   assert.equal(w.contextIsolation, true);
   assert.equal(w.sandbox, true);
@@ -921,6 +922,16 @@ test('setSettings checks every field before changing anything', async () => {
   assert.deepEqual(await ctx.value('rc:set-settings', { verifyOnScan: false, view: 'map' }), { hasKey: false, keySource: null, verifyOnScan: false, view: 'map' });
   assert.equal((await ctx.value('rc:set-settings', { apiKey: KEY })).verifyOnScan, false, 'an explicit choice stays');
   assert.equal((await ctx.value('rc:set-settings', { verifyOnScan: null })).verifyOnScan, true, 'null goes back to the default');
+});
+
+test('the chosen theme persists and updates the native title bar with the page', async () => {
+  const ctx = await boot();
+  assert.equal((await ctx.value('rc:set-settings', { theme: 'royal' })).theme, 'royal');
+  if (process.platform !== 'darwin') assert.equal(ctx.win().titleBarOverlay.color, '#160f2e');
+  const again = await boot({ appData: ctx.appData });
+  assert.equal(again.win().options.backgroundColor, '#160f2e');
+  assert.equal((await again.value('rc:set-settings', { theme: 'stone' })).theme, 'stone');
+  if (process.platform !== 'darwin') assert.equal(again.win().titleBarOverlay.color, '#f5f3ee');
 });
 
 test('window bounds are saved on close and reused', async () => {

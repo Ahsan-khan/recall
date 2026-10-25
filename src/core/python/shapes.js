@@ -122,7 +122,9 @@ class SlotReader {
     const kw = args.keywords.get(key);
     if (kw) return { av: this.ev.expr(kw, ctx), node: kw };
     for (const s of args.kwSplats) {
-      const d = this.ev.expr(s, ctx);
+      // Read this field independently: changing request['thinking'] does not change its
+      // system/messages fields. The projection applies only to this exact expression node.
+      const d = this.ev.expr(s, { ...ctx, dictRead: { nodeId: s.id, key } });
       if (d.k !== 'dict') return { unknown: 'may be passed through **' + s.text, node: s };
       const r = this.ev.findDictValue(d, { v: key }, ctx);
       if (r.unknown) return { unknown: 'may be passed through **' + s.text, node: s };

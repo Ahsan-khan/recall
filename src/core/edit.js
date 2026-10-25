@@ -890,7 +890,7 @@ async function readCalls(project, keys, opts) {
     } catch (err) {
       refuse(CODES.VERIFY_FAILED, `the ${spec.label} reader could not read the project again (${firstLine(err)})`);
     }
-    const raws = Array.isArray(out) ? out : out && Array.isArray(out.calls) ? out.calls : [];
+    const raws = Array.isArray(out) ? out : out ? [...(out.calls || []), ...(out.templates || [])] : [];
     for (const raw of raws) {
       const call = core.normalizeCall(raw, spec, [], catalogData);
       if (call) calls.push(call);

@@ -515,7 +515,8 @@ class Evaluator {
       }
       return v;
     }
-    const r = this.mut.check(scope, name, pick.binding, use, ctx);
+    const readKey = v.k === 'dict' && ctx.dictRead && ctx.dictRead.nodeId === origUse.id ? ctx.dictRead.key : null;
+    const r = this.mut.check(scope, name, pick.binding, use, ctx, readKey);
     if (!r.ok) return dyn(r.reason, origUse);
     return this.applyEvents({ ...v, owner: pick.binding, ownerScope: scope }, r.events, ctx, origUse);
   }

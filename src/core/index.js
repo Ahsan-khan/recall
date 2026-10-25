@@ -56,15 +56,17 @@ async function scanProject(root, options = {}) {
   const results = await analyzeAll(opened.project, catalogData, { signal, emit, overrides: options.analyzers });
   if (signal) signal.throwIfAborted();
   const rawCalls = [];
+  const rawTemplates = [];
   const functions = [];
   for (const r of results) {
     rawCalls.push(...r.calls);
+    rawTemplates.push(...(r.templates || []));
     issues.push(...r.issues);
     if (Array.isArray(r.functions)) functions.push(...r.functions);
   }
   issues.push(...unsupportedFrameworkIssues(opened, catalogData, issues));
   issues.push(...configFileIssues(opened, catalogData, issues));
-  const inventory = buildInventory(absRoot, opened, rawCalls, issues, { scannedAt, catalog: catalogData, functions });
+  const inventory = buildInventory(absRoot, opened, rawCalls, issues, { scannedAt, catalog: catalogData, functions, templates: rawTemplates });
   if (options.verify) await verifyInto(inventory, options, emit);
   if (signal) signal.throwIfAborted();
   inventory.durationMs = Date.now() - started;
@@ -180,6 +182,7 @@ function analyzerOutput(out, spec) {
   if (out && typeof out === 'object') {
     return {
       calls: (Array.isArray(out.calls) ? out.calls : []).map((c) => tag(c, spec)),
+      templates: (Array.isArray(out.templates) ? out.templates : []).map((t) => tag(t, spec)),
       issues: Array.isArray(out.issues) ? out.issues : [],
       functions: Array.isArray(out.functions) ? out.functions : undefined,
     };
@@ -327,6 +330,17 @@ function buildInventory(root, opened, rawCalls, rawIssues, meta) {
     issues: mergedIssues,
   };
   inventory.stats = computeStats(inventory);
+  inventory.templates = (meta.templates || []).map(({ raw, spec }) => {
+    const template = normalizeCall(raw, spec, [], meta.catalog);
+    if (!template) return null;
+    template.id = makeCallId(template.file, template.enclosing.qualname, 'source.template', 0);
+    template.api.kind = 'template';
+    template.sourceOnly = true;
+    template.symbol = raw.symbol;
+    template.verification = { state: 'unchecked', message: 'Text defined in your source. Your app may replace or format it before sending.' };
+    return template;
+  }).filter(Boolean).sort(compareCalls);
+  fillSharedBy(inventory.calls.concat(inventory.templates));
   Object.assign(inventory, flowsOf(inventory, meta.functions));
   return inventory;
 }

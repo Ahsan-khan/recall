@@ -454,19 +454,19 @@ class MutationAnalyzer {
    * @param {object} ctx  evaluation context (ctx.windowEnds: scope -> the call that sends the prompt)
    * @returns {{ ok: true, events: object[] } | { ok: false, reason: string }}
    */
-  check(scope, name, binding, use, ctx) {
+  check(scope, name, binding, use, ctx, readKey = null) {
     const mod = this.ev.modOfScope(scope);
-    const key = mod.rel + ':' + binding.target.startIndex + ':' + binding.kind + ':' + name + ':' + (use ? use.startIndex : 'late');
+    const key = mod.rel + ':' + binding.target.startIndex + ':' + binding.kind + ':' + name + ':' + (use ? use.startIndex : 'late') + ':' + JSON.stringify(readKey);
     if (this.active.has(key)) return { ok: false, reason: 'refers to itself' };
     this.active.add(key);
     try {
-      return use ? this.checkAt(scope, name, binding, use, ctx) : this.checkLate(scope, name, binding, mod);
+      return use ? this.checkAt(scope, name, binding, use, ctx, readKey) : this.checkLate(scope, name, binding, mod, ctx, readKey);
     } finally {
       this.active.delete(key);
     }
   }
 
-  checkAt(scope, name, binding, use, ctx) {
+  checkAt(scope, name, binding, use, ctx, readKey = null) {
     const root = scope.node;
     const end = ctx && ctx.windowEnds ? ctx.windowEnds.get(scope) : null;
     const anchor = end && end.endIndex > use.endIndex ? end : use;
@@ -478,6 +478,7 @@ class MutationAnalyzer {
       if (m.startIndex < binding.pos) continue;
       const c = this.classify(m);
       if (c.kind === 'read' || c.kind === 'rebind') continue;
+      if (this.writesOtherKey(c, readKey, ctx)) continue;
       if (c.kind === 'alias') {
         aliased = true;
         if (!this.aliasReads(c.target, 1, c.mode)) return { ok: false, reason: 'changed through another name' };
@@ -511,15 +512,15 @@ class MutationAnalyzer {
    * The container once its scope has run (module or class globals read from a function): only
    * top-level straight-line changes count, and nothing else in the project may change it.
    */
-  checkLate(scope, name, binding, mod) {
-    const key = mod.rel + ':' + binding.target.startIndex + ':' + name;
+  checkLate(scope, name, binding, mod, ctx, readKey = null) {
+    const key = mod.rel + ':' + binding.target.startIndex + ':' + name + ':' + JSON.stringify(readKey);
     if (this.lateCache.has(key)) return this.lateCache.get(key);
-    const result = this.checkLateNow(scope, name, binding, mod);
+    const result = this.checkLateNow(scope, name, binding, mod, ctx, readKey);
     this.lateCache.set(key, result);
     return result;
   }
 
-  checkLateNow(scope, name, binding, mod) {
+  checkLateNow(scope, name, binding, mod, ctx, readKey = null) {
     const root = scope.node;
     const events = [];
     // A module or class body has run completely before its functions are called. A function's
@@ -529,6 +530,7 @@ class MutationAnalyzer {
       if (m.startIndex < binding.pos && !innerScope(m, scope, this.ev)) continue;
       const c = this.classify(m);
       if (c.kind === 'read' || c.kind === 'rebind') continue;
+      if (this.writesOtherKey(c, readKey, ctx)) continue;
       if (c.kind === 'alias') {
         if (!this.aliasReads(c.target, 1, c.mode)) return { ok: false, reason: 'changed through another name' };
         continue;
@@ -552,6 +554,13 @@ class MutationAnalyzer {
       if (attr) return { ok: false, reason: attr };
     }
     return { ok: true, events };
+  }
+
+  /** A direct write to a different, exactly known dictionary key cannot replace this field. */
+  writesOtherKey(change, readKey, ctx) {
+    if (readKey === null || change.kind !== 'setitem' || !change.keyNode) return false;
+    const key = this.ev.literalKey(change.keyNode, ctx);
+    return key !== null && key.v !== readKey;
   }
 
   /** A change made to module `mod`'s global `name` from another project file, or null. */

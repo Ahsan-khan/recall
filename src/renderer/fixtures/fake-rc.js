@@ -180,7 +180,7 @@ function agreeingVerification(call) {
  * @returns {object} the same methods as window.rc, plus _log() for tests
  */
 function createFakeRc(options = {}) {
-  const opts = { recents: DEFAULT_RECENTS, hasKey: false, verifyOnScan: false, view: 'list', theme: 'royal', flows: true, scanDelayMs: 12, verifyDelayMs: 20, ...options };
+  const opts = { recents: DEFAULT_RECENTS, hasKey: false, verifyOnScan: false, view: 'list', theme: 'stone', flows: true, scanDelayMs: 12, verifyDelayMs: 20, ...options };
   const own = opts.project || null;
   const files = own ? new Map(own.files) : new Map(Object.keys(project.FILES).map((rel) => [rel, project.bytesOf(rel)]));
   const inventory = own ? clone(own.inventory) : opts.flows ? withFlows(clone(sampleInventory)) : clone(sampleInventory);
@@ -327,7 +327,7 @@ function createFakeRc(options = {}) {
     const newMap = model.createOffsetMap(newDec.text, { bom: newDec.bom });
     const moveLine = (line) => newMap.positionOfByte(shift(byteAt(oldMap, line, 1), splices, false)).line;
     const values = new Map(splices.map((s) => [s.key, s.value]));
-    for (const c of inventory.calls) {
+    for (const c of [...inventory.calls, ...(inventory.templates || [])]) {
       let touched = false;
       if (c.file === file) {
         const start = newMap.positionOfByte(shift(byteAt(oldMap, c.line, c.column), splices, false));

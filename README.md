@@ -8,6 +8,7 @@ It was called Recaller Code until v0.2.1.
 
 - **Finds the prompts.** It scans a Python or JavaScript/TypeScript project without running it, and lists every call to an AI provider: OpenAI, Anthropic, Gemini, LangChain, LangGraph, CrewAI, LiteLLM, Pydantic AI, the Vercel AI SDK, the OpenAI Realtime API and others. It shows each prompt exactly as the program sends it.
 - **Shows the workflows.** Each workflow is a lane on a swimlane board, and its steps line up in shared STEP 1, STEP 2… columns. Standalone prompts get their own lane, and prompts that only appear in tests go in an "In tests" group.
+- **Keeps source templates visible.** Python prompt definitions are listed even when runtime settings or helper functions prevent an exact reading of a call. They are clearly labelled as source definitions, and can be edited with the same file checks. Runtime choices stay marked.
 - **Edits in place.** Change a prompt's text, review the diff, and Save. The edit goes into the original source file, or into the text file the code loads it from. Before writing, Recall checks that the file hasn't changed and that the new code still says exactly what you typed.
 - **Double-checks with Claude.** A second reader (Claude, with your own Anthropic API key) reads each file again and flags any place where it disagrees with the scanner.
 - **Never guesses.** A prompt built at runtime, or text Recall can't read exactly, is marked with the reason. It is never filled in by a guess, and a call is never skipped silently.
@@ -20,7 +21,7 @@ It was called Recaller Code until v0.2.1.
 
 ## Status
 
-Version 0.2.1. It is built and tested on Windows (x64). Settings and the Claude check's cache are stored in `%APPDATA%\Recall`.
+Version 0.2.2. It is built and tested on Windows (x64). The default Stone theme uses cream, burgundy and coloured workflow accents, with a new AI-prompt return-arrow logo. The sidebar switches between workflows, all prompts and source templates. Royal and Nord remain available. Settings and the Claude check's cache are stored in `%APPDATA%\Recall`.
 
 ## Run, test and build
 

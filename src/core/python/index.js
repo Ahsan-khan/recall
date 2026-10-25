@@ -17,6 +17,7 @@ const { humanizeName } = require('../model');
 const { findLiteralAt, literalValue } = require('./edithelpers');
 const { decodeLiteral, encodeContent } = require('./strings');
 const { listFunctions } = require('./functions');
+const { findTemplates } = require('./templates');
 
 const MAX_WRAPPER_LEVELS = 4;
 const SAFE_DECORATORS = new Set(['staticmethod', 'classmethod', 'cache', 'lru_cache', 'functools.cache', 'functools.lru_cache', 'functools.wraps']);
@@ -201,7 +202,13 @@ class PythonAnalyzer {
     } catch {
       functions = [];
     }
-    return { calls, issues: this.issues, filesAnalyzed: files.length, functions };
+    let templates = [];
+    try {
+      templates = findTemplates(this, calls);
+    } catch (err) {
+      this.issue('', 1, 'read-error', 'Recall could not finish reading source templates (' + (err.message || 'error') + '). AI calls are still listed.');
+    }
+    return { calls, templates, issues: this.issues, filesAnalyzed: files.length, functions };
   }
 
   analyzeFile(rel) {

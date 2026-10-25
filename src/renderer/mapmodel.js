@@ -184,7 +184,8 @@
    */
   function buildModel(inv) {
     const calls = (inv && inv.calls) || [];
-    const byCall = new Map(calls.map((c) => [c.id, c]));
+    const templates = (inv && inv.templates) || [];
+    const byCall = new Map(calls.concat(templates).map((c) => [c.id, c]));
     const used = new Set();
     const items = [];
     const byId = new Map();
@@ -218,6 +219,7 @@
     const standalone = loose('standalone', 'standalone', 'Standalone');
     const other = loose('other', 'other', 'Other prompts');
     const tests = loose('tests', 'tests', 'In tests');
+    const sources = loose('templates', 'templates', 'Source templates');
     const addLoose = (g, it) => {
       const step = { id: `${g.id}#${g.steps.length}`, name: it.name, fn: '', file: it.file, line: it.line, group: g, items: [it], no: g.steps.length + 1 };
       it.step = step;
@@ -257,7 +259,9 @@
       fg.steps.push(it.step);
     }
 
-    const groups = flows.concat([standalone, other, tests].filter((g) => g.steps.length));
+    for (const template of templates) addLoose(sources, mkItem(template));
+
+    const groups = flows.concat([sources, standalone, other, tests].filter((g) => g.steps.length));
     for (const g of groups) for (const s of g.steps) for (const it of s.items) items.push(it);
     const shares = new Map();
     for (const it of items) {
@@ -276,9 +280,10 @@
    * @returns {{prompts: number, workflows: number, providers: number, ok: number, look: number, bad: number, fresh: number, pending: number}}
    */
   function statsOf(m) {
-    const calls = m.items.filter((it) => it.kind === 'call');
+    const calls = m.items.filter((it) => it.kind === 'call' && !it.call.sourceOnly);
     const out = { prompts: calls.length, workflows: m.flows.length, providers: new Set(calls.map((it) => it.provider)).size, ok: 0, look: 0, bad: 0, fresh: 0, pending: 0 };
     for (const it of m.items) {
+      if (it.call && it.call.sourceOnly) continue;
       const st = itemState(it);
       if (st === 'ok') out.ok++;
       else if (st === 'look') out.look++;

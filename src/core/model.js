@@ -21,6 +21,7 @@ const crypto = require('node:crypto');
  *            verified: number, mismatch: number, unchecked: number, issues: number },
  *   files: Array<{ path: string, language: 'python'|'javascript'|'typescript', sha256: string, size: number, ai: boolean }>,
  *   calls: CallSite[],
+ *   templates?: SourceTemplate[], // source definitions, not confirmed runtime calls
  *   issues: Issue[],
  * }} Inventory */
 
@@ -36,6 +37,11 @@ const crypto = require('node:crypto');
  *   prompt: Prompt,
  *   verification: Verification,
  * }} CallSite */
+
+/** @typedef {Omit<CallSite, 'api'> & {
+ *   sourceOnly: true, symbol: string,
+ *   api: { id: 'source.template', provider: string, kind: 'template', label: string }
+ * }} SourceTemplate */
 
 /** @typedef {{
  *   parts: PromptPart[],              // in the order the model receives them: system/instructions first, then messages in order

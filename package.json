@@ -1,7 +1,7 @@
 {
   "name": "recall",
   "productName": "Recall",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Recall finds every prompt your code sends to AI, shows the workflows as a swimlane board, edits prompts in place in the real file, and double-checks them with Claude.",
   "main": "src/main/main.js",

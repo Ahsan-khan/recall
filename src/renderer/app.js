@@ -24,11 +24,13 @@
   const base = (f) => L.basename(f);
   const sentence = (s) => { const t = String(s || '').trim(); return /[.!?…]$/.test(t) ? t : t + '.'; };
   const CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3"/></svg>';
-  const THEMES = ['royal', 'nord'];
+  const THEMES = ['stone', 'royal', 'nord'];
+  const THEME_NAMES = { stone: 'Stone', royal: 'Royal', nord: 'Nord' };
+  const THEME_KEYS = { stone: 3, royal: 1, nord: 2 };
 
   // ---------------------------------------------------------------- state
   const S = {
-    settings: { hasKey: false, verifyOnScan: false, theme: 'royal' },
+    settings: { hasKey: false, verifyOnScan: false, theme: 'stone' },
     recents: [],
     root: null,
     inv: null,
@@ -51,12 +53,14 @@
     diff: null,               // { loading, files: [...] } for Review diff
     shaSeen: new Map(),       // file -> sha256 that readSource saw
     testsOpen: false,
+    browse: 'workflows',
     pop: null,
     jumpIdx: 0,
     reveal: false,
     sheet: null,              // 'settings' | 'confirm'
   };
   const item = (id) => (S.model && id ? S.model.byId.get(id) : null) || null;
+  const sourceRecords = (inv) => [...((inv && inv.calls) || []), ...((inv && inv.templates) || [])];
 
   // ---------------------------------------------------------------- small helpers
   function errText(err) {
@@ -98,6 +102,7 @@
   }
   function statusHtml(it) {
     if (it.kind === 'issue') return '<span class="status bad"><i aria-hidden="true"></i>couldn’t read</span>';
+    if (it.call.sourceOnly) return '<span class="status new">source template · runtime text may differ</span>';
     const st = M.callState(it.call);
     const v = it.call.verification || {};
     if (st === 'bad') return '<span class="status bad"><i aria-hidden="true"></i>couldn’t read</span>';
@@ -121,7 +126,19 @@
     $('#scan').hidden = !has || S.view !== 'map' || Boolean(S.scan);
     $('#stop').hidden = S.view !== 'map' || !(S.scan || (S.verifying && !S.verifying.stopping));
     $('#scanline').textContent = S.scan && S.inv ? L.progressText(S.scan.evt) : S.verifying ? L.progressText({ phase: 'verifying', ...S.verifying.evt }) : '';
-    $('#theme span').textContent = S.settings.theme === 'nord' ? 'Nord' : 'Royal';
+    $('#theme span').textContent = THEME_NAMES[S.settings.theme] || 'Stone';
+    const label = S.browse === 'all' ? 'All prompts' : S.browse === 'sources' ? 'Source templates' : 'Workflows';
+    $('#crumb-project').textContent = projectName() || 'Your workspace';
+    $('#crumb-view').textContent = label;
+    $('#workspace-heading').hidden = S.view !== 'map' || !S.model;
+    $('#workspace-title').textContent = label;
+    $('#workspace-description').textContent = S.browse === 'sources' ? 'Prompt text defined in your source files.' : S.browse === 'all' ? 'Every prompt, with its place in your code.' : 'The prompts behind each step, together.';
+    $('#workspace-counts').textContent = S.inv ? `${plural(S.inv.calls.length, 'AI call')} · ${plural((S.inv.templates || []).length, 'source template')}` : '';
+    $('#nav-flows').textContent = S.model ? S.model.flows.length : 0;
+    $('#nav-all').textContent = S.model ? S.model.items.filter((it) => it.kind === 'call').length : 0;
+    $('#nav-templates').textContent = S.inv ? (S.inv.templates || []).length : 0;
+    $('#nav-sources').hidden = !(S.inv && S.inv.templates && S.inv.templates.length);
+    $$('.side-nav [data-browse]').forEach((b) => { b.classList.toggle('active', b.dataset.browse === S.browse); b.setAttribute('aria-current', b.dataset.browse === S.browse ? 'page' : 'false'); b.disabled = !S.model || S.view !== 'map'; });
   }
 
   // ---------------------------------------------------------------- the board (swimlanes)
@@ -148,11 +165,12 @@
     const mark = provs.map((p) => `<i class="pm pm-${M.providerKey(p)}" aria-hidden="true"></i>`).join('');
     // an issue card says where it is; a step with several calls of one provider says how many
     // (several providers: the first by name and a mark for each; the full list is in the label)
-    const shown = provs.length ? provs[0] : `${base(items[0].file)}:${items[0].line}`;
+    const shown = items[0].call && items[0].call.sourceOnly ? `${base(items[0].file)}:${items[0].line}` : provs.length ? provs[0] : `${base(items[0].file)}:${items[0].line}`;
     const note = items.length > 1 ? `<span class="nt">${items.length} calls</span>` : '';
     const words = (items.length > 1 ? `, ${items.length} calls` : '') + (st === 'look' ? ', needs a look' : st === 'bad' ? ', couldn’t read' : '');
     return `<button class="node st-${st}${sel ? ' sel' : ''}" data-act="open" data-id="${esc(id)}" data-ids="${esc(ids.join(' '))}" data-tip="${esc(nodeTip(items[0], st))}" aria-label="${esc(step.name)}, ${esc(prov)}${words}">
-      <span class="dot" aria-hidden="true"></span><span class="nm">${esc(step.name)}</span>
+      <span class="node-no" aria-hidden="true">${String(step.no || 1).padStart(2, '0')}</span><span class="dot" aria-hidden="true"></span><span class="nm">${esc(step.name)}</span>
+      <span class="excerpt">${esc(items[0].kind === 'call' ? M.firstLine(items[0].call, 180) || 'Text is filled in by your app.' : L.issueDetail(items[0].issue) || 'This prompt needs a look.')}</span>
       <span class="pv">${mark}<span class="pn">${esc(shown)}</span>${note}</span><i class="ed" aria-hidden="true"></i></button>`;
   }
   function FlowLane(g) {
@@ -167,6 +185,9 @@
   function LooseLane(g) {
     const cards = (steps) => steps.map((s) => Node(s)).join('');
     const count = plural(g.steps.length, 'prompt');
+    if (g.kind === 'templates') {
+      return `<section class="lane loose templates" data-gid="templates"><header class="lane-h"><h2 class="lane-k">Source templates</h2><span class="lane-m">${plural(g.steps.length, 'definition')}</span></header><div class="wrap"><p class="template-note">Text defined in your code. Your app may replace or format it before sending.</p>${cards(g.steps)}</div></section>`;
+    }
     if (g.kind === 'tests') {
       return `<section class="lane loose tests${S.testsOpen ? ' open' : ''}" data-gid="tests">
         <header class="lane-h"><button class="toggle${S.testsOpen ? ' open' : ''}" data-act="tests" aria-expanded="${S.testsOpen}">${CHEV}<h2 class="lane-k">In tests (${g.steps.length})</h2></button></header>
@@ -178,21 +199,25 @@
       const files = S.model.hasFlows ? cards(g.steps) : g.files.map((f) => `<code class="fgh">${esc(f.file)}</code>${cards(f.steps)}`).join('');
       return `<section class="lane loose other" data-gid="other"><header class="lane-h"><h2 class="lane-k">Other prompts</h2><code class="lane-m" title="${count}, ${sub}">${count}</code></header><div class="wrap">${files}</div></section>`;
     }
-    return `<section class="lane loose standalone" data-gid="standalone"><header class="lane-h"><h2 class="lane-k">Standalone</h2><code class="lane-m" title="${count} that run on their own">${count}</code></header><div class="wrap">${cards(g.steps)}</div></section>`;
+    return `<section class="lane loose ${esc(g.kind)}" data-gid="${esc(g.id)}"><header class="lane-h"><h2 class="lane-k">${esc(g.name)}</h2><code class="lane-m">${count}</code></header><div class="wrap">${cards(g.steps)}</div></section>`;
   }
   function Board() {
     const m = S.model;
-    const cols = M.boardColumns(m);
-    const head = m.flows.length
+    const flows = S.browse === 'workflows' ? m.flows : [];
+    const cols = flows.length ? M.boardColumns(m) : 1;
+    const head = flows.length
       ? `<div class="colh" aria-hidden="true"><div class="corner"></div>${Array.from({ length: cols }, (_, i) => `<div class="ch">Step ${i + 1}</div>`).join('')}</div>`
       : '';
-    const quiet = m.flows.length ? '' : `<p class="nowf">No workflows were found in the code${m.hasFlows ? ': none of these prompts is called in a fixed order with another' : ''}.</p>`;
-    const loose = m.groups.filter((g) => g.kind !== 'flow').map(LooseLane).join('');
-    return `<div class="board${m.flows.length ? '' : ' no-flows'}" data-cols="${cols}">${head}${quiet}${m.flows.map(FlowLane).join('')}${loose}</div>`;
+    const quiet = flows.length || S.browse !== 'workflows' ? '' : `<p class="nowf">No workflows were found in the code${m.hasFlows ? ': none of these prompts is called in a fixed order with another' : ''}.</p>`;
+    let groups = m.groups.filter((g) => g.kind !== 'flow');
+    if (S.browse === 'sources') groups = groups.filter((g) => g.kind === 'templates');
+    if (S.browse === 'all') groups = [{ id: 'all', kind: 'all', name: 'All prompts', steps: m.items.map((it, i) => ({ name: it.name, no: i + 1, items: [it] })) }];
+    return `<div class="board${flows.length ? '' : ' no-flows'}" data-cols="${cols}">${head}${quiet}${flows.map(FlowLane).join('')}${groups.map(LooseLane).join('')}</div>`;
   }
   function Stats() {
     const s = M.statsOf(S.model);
     const bits = [plural(s.prompts, 'prompt'), plural(s.workflows, 'workflow'), plural(s.providers, 'provider')];
+    if (S.inv.templates && S.inv.templates.length) bits.push(plural(S.inv.templates.length, 'source template'));
     let extra = '';
     if (s.look) extra += ` · <i class="sd look"></i>${s.look} ${s.look === 1 ? 'needs' : 'need'} a look`;
     if (s.bad) extra += ` · <i class="sd bad"></i>${s.bad} couldn’t read`;
@@ -237,7 +262,7 @@
   // Board geometry: the lane header column and the step column width. Full screen, the columns
   // share the width (within card limits); beside the panel they take the narrowest card width.
   // --bw (the whole board's width beside the panel) lets wide screens show it all.
-  const BOARD = { lane: 236, laneSplit: 168, min: 232, split: 226, max: 262, maxWide: 276, gap: 40, padR: 32 };
+  const BOARD = { lane: 28, laneSplit: 24, min: 250, split: 232, max: 340, maxWide: 340, gap: 24, padR: 28 };
   function layoutBoard() {
     const sc = $('#scroller');
     const board = $('#map .board');
@@ -247,12 +272,14 @@
     const cols = Number(board.dataset.cols) || 1;
     const lane = split && !wide ? BOARD.laneSplit : BOARD.lane;
     let colw = split && !wide ? BOARD.split : BOARD.min;
+    if (split && !wide) colw = Math.max(204, Math.min(BOARD.split, Math.floor((sc.clientWidth - lane - BOARD.padR) / 2)));
     if (!split) colw = Math.max(BOARD.min, Math.min(wide ? BOARD.maxWide : BOARD.max, Math.floor((sc.clientWidth - lane - BOARD.padR) / cols)));
     board.style.setProperty('--cols', String(cols));
     board.style.setProperty('--colw', `${colw}px`);
     board.style.setProperty('--lanew', `${lane}px`);
     board.style.setProperty('--gap', `${BOARD.gap}px`);
-    $('#shell').style.setProperty('--bw', `${BOARD.lane + cols * BOARD.min + BOARD.padR + 2}px`);
+    board.style.setProperty('--vieww', `${Math.max(150, sc.clientWidth - lane - BOARD.padR)}px`);
+    $('#shell').style.setProperty('--bw', `${BOARD.lane + cols * BOARD.min + BOARD.padR + 24}px`);
     // a workflow's "fn() · n steps" line that doesn't fit goes on two lines, and then every
     // workflow's does, so the lane headers stay alike
     const metas = $$('#map .lane.wf .lane-m');
@@ -385,7 +412,7 @@
     if (it.kind === 'issue') meta = `<span>${esc(L.issueTitle(it.issue.kind).toLowerCase())}</span>`;
     else {
       const c = it.call;
-      meta = `<span>${esc(it.provider)} · ${c.model && c.model.value ? esc(c.model.value) : '<span class="dim">model not named</span>'}</span>`;
+      meta = c.sourceOnly ? '<span>Source definition</span>' : `<span>${esc(it.provider)} · ${c.model && c.model.value ? esc(c.model.value) : '<span class="dim">model not named</span>'}</span>`;
     }
     const fn = step.fn ? `<code class="fn">${esc(step.fn)}()</code>` : '';
     return `<div class="ph">
@@ -407,7 +434,11 @@
   }
   function PromptBody(it) {
     if (it.kind === 'issue' || !it.call.prompt.parts.length) return UnreadBody(it);
-    return `<div class="ed-surf">${Lines(buildLines(it.call))}</div>`;
+    const note = it.call.sourceOnly ? '<p class="template-notice">This is a template defined in your source file. Saved settings or runtime values can replace or format it. Editing here changes this definition.</p>' : '';
+    const local = !it.call.sourceOnly && it.call.prompt.parts.some((p) => p.segments.some((s) => s.type === 'dynamic' || s.type === 'placeholder'))
+      ? (S.inv.templates || []).filter((t) => t.file === it.file) : [];
+    const related = local.length ? `<div class="source-links"><span>Source templates in this file</span>${local.map((t) => `<button class="link" data-act="open" data-id="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>` : '';
+    return `${note}${related}<div class="ed-surf">${Lines(buildLines(it.call))}</div>`;
   }
 
   // ---------------------------------------------------------------- review diff
@@ -482,7 +513,7 @@
     }
     const shared = new Set();
     for (const e of dirtyEdits()) {
-      const call = S.inv.calls.find((c) => c.id === e.callId);
+      const call = sourceRecords(S.inv).find((c) => c.id === e.callId);
       const seg = call && call.prompt.parts[e.part] && call.prompt.parts[e.part].segments[e.index];
       for (const id of (seg && seg.sharedBy) || []) if (id !== e.callId) shared.add(id);
     }
@@ -684,9 +715,12 @@
   // text that still applies exactly.
   function applyInventory(inv, opts = {}) {
     const carry = opts.carry || dirtyEdits();
+    const first = !S.model;
     S.inv = inv;
-    S.locks = L.lockedPieces(inv.calls);
+    S.locks = L.lockedPieces(sourceRecords(inv));
     S.model = M.buildModel(inv);
+    if (first) S.browse = !S.model.flows.length && (inv.templates || []).length ? 'sources' : 'workflows';
+    if (S.browse === 'sources' && !(inv.templates || []).length) S.browse = 'workflows';
     S.shaSeen = new Map();
     S.view = 'map';
     S.diff = null;
@@ -694,7 +728,7 @@
     S.edits = new Map();
     let dropped = 0;
     for (const e of carry) {
-      const call = inv.calls.find((c) => c.id === e.callId);
+      const call = sourceRecords(inv).find((c) => c.id === e.callId);
       const part = call && call.prompt.parts[e.part];
       const seg = part && part.segments[e.index];
       const key = seg && seg.type === 'text' && seg.source ? L.pieceKey(seg.source) : null;
@@ -895,7 +929,7 @@
     const edits = [];
     const seen = new Set();
     for (const u of sv.undo) {
-      const call = S.inv.calls.find((c) => c.id === u.callId);
+      const call = sourceRecords(S.inv).find((c) => c.id === u.callId);
       const part = call && call.prompt.parts[u.part];
       const seg = part && part.segments[u.index];
       if (!seg || seg.type !== 'text' || seg.value !== u.after || !seg.source || !seg.source.literal) {
@@ -1104,7 +1138,7 @@
         <label class="sw${s.hasKey ? '' : ' off'}"><input type="checkbox" id="verify-on-scan"${s.hasKey && s.verifyOnScan ? ' checked' : ''}${s.hasKey ? '' : ' disabled'}><span class="sw-t"><span></span></span>Check every scan with Claude</label>
       </section>
       <section class="sh-s"><h3>Theme</h3>
-        <div class="seg" role="radiogroup" aria-label="Theme">${THEMES.map((t, i) => `<button role="radio" aria-checked="${s.theme === t}" class="${s.theme === t ? 'on' : ''}" data-act="set-theme" data-theme="${t}"><i class="sw-${t}" aria-hidden="true"></i>${t === 'royal' ? 'Royal' : 'Nord'}<kbd>Alt ${i + 1}</kbd></button>`).join('')}</div>
+        <div class="seg" role="radiogroup" aria-label="Theme">${THEMES.map((t) => `<button role="radio" aria-checked="${s.theme === t}" class="${s.theme === t ? 'on' : ''}" data-act="set-theme" data-theme="${t}"><i class="sw-${t}" aria-hidden="true"></i>${THEME_NAMES[t]}<kbd>Alt ${THEME_KEYS[t]}</kbd></button>`).join('')}</div>
       </section>
       <section class="sh-s"><h3>Your data</h3>
         <p class="sh-p">Settings, recent projects and Claude’s results are kept in ${folder} on this computer. The key is stored encrypted and never shown in this window. Recall never creates files in your project; the only change it makes is your own Save.</p>
@@ -1131,7 +1165,7 @@
 
   // ---------------------------------------------------------------- themes
   function setTheme(t, persist) {
-    const theme = THEMES.includes(t) ? t : 'royal';
+    const theme = THEMES.includes(t) ? t : 'stone';
     S.settings.theme = theme;
     document.documentElement.dataset.theme = theme;
     renderTop();
@@ -1159,7 +1193,8 @@
     undo: undoEdits,
     'undo-save': undoSave,
     dismiss: () => { S.note = null; renderBar(); },
-    theme: () => setTheme(S.settings.theme === 'royal' ? 'nord' : 'royal', true),
+    theme: () => setTheme(THEMES[(THEMES.indexOf(S.settings.theme) + 1) % THEMES.length], true),
+    browse: (el) => { S.browse = el.dataset.browse; S.sel = null; S.pane = 'prompt'; render(); },
     'set-theme': (el) => setTheme(el.dataset.theme, true),
     settings: openSettings,
     'sheet-close': () => closeSheet(false),
@@ -1214,7 +1249,7 @@
     const inEdit = e.target.isContentEditable;
     const k = String(e.key || '').toLowerCase();
     const mod = e.ctrlKey || e.metaKey;
-    if (e.altKey && !mod && (e.key === '1' || e.key === '2' || e.code === 'Digit1' || e.code === 'Digit2')) { e.preventDefault(); setTheme(e.key === '1' || e.code === 'Digit1' ? 'royal' : 'nord', true); return; }
+    if (e.altKey && !mod && (/^[123]$/.test(e.key) || /^Digit[123]$/.test(e.code))) { e.preventDefault(); const n = e.key.match(/[123]/) || e.code.match(/[123]/); setTheme({ 1: 'royal', 2: 'nord', 3: 'stone' }[n[0]], true); return; }
     if (S.sheet) {
       if (e.key === 'Escape') { e.preventDefault(); closeSheet(false); }
       else if (e.key === 'Enter' && e.target.id === 'api-key') { e.preventDefault(); ACT['key-save'](); }

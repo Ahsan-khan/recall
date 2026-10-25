@@ -1,4 +1,8 @@
 /* Recall: the workflow board (swimlanes), in two themes: Royal (default) and Nord. */
+.template-note { grid-column: 1 / -1; margin: 0 0 8px; color: var(--text-2); font-size: 12px; }
+.template-notice, .source-links { margin: 20px 28px 0; padding: 12px 15px; border: 1px solid var(--line); border-radius: 6px; color: var(--text-2); font-size: 12px; line-height: 1.7; }
+.source-links { display: flex; flex-wrap: wrap; gap: 5px 16px; }
+.source-links > span { flex-basis: 100%; color: var(--text-3); }
 @font-face { font-family: 'Geist'; src: url('fonts/geist-latin.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
 @font-face { font-family: 'Geist'; src: url('fonts/geist-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-display: block; unicode-range: U+0100-024F, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'Geist Mono'; src: url('fonts/geist-mono-latin.woff2') format('woff2'); font-weight: 100 900; font-display: block; }

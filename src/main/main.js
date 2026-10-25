@@ -31,11 +31,16 @@ const PRELOAD = path.join(__dirname, 'preload.js');
 const ICON = path.join(APP_DIR, 'build', 'icon.png'); // used when it exists
 
 // Recaller's deep top bar. The window controls overlay must match it (SPEC section 8).
-const TITLE_BAR = Object.freeze({ color: '#082a1f', symbolColor: '#e7f7ee', height: 48 });
+const TITLE_BAR = Object.freeze({ color: '#f5f3ee', symbolColor: '#33282b', height: 60 });
+function titleBarFor(theme) {
+  if (theme === 'royal') return { color: '#160f2e', symbolColor: '#f1ecff', height: 60 };
+  if (theme === 'nord') return { color: '#2e3440', symbolColor: '#eceff4', height: 60 };
+  return { ...TITLE_BAR };
+}
 
 const NO_KEY_MESSAGE = 'Add your Anthropic API key in Settings to turn on the second reader.';
 const VIEWS = Object.freeze(['list', 'map']);
-const THEMES = Object.freeze(['royal', 'nord']);
+const THEMES = Object.freeze(['stone', 'royal', 'nord']);
 const READER_ISSUES = new Set(['reader-missed', 'reader-extra']);
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write']);
 const NETWORK_PROTOCOLS = new Set(['http:', 'https:', 'ws:', 'wss:', 'ftp:']);
@@ -328,7 +333,7 @@ function buildSourceIndex(inventory) {
   let index = sourceIndexes.get(inventory);
   if (index) return index;
   index = new Map();
-  for (const call of Array.isArray(inventory.calls) ? inventory.calls : []) {
+  for (const call of [...(Array.isArray(inventory.calls) ? inventory.calls : []), ...(inventory.templates || [])]) {
     const parts = call && call.prompt && Array.isArray(call.prompt.parts) ? call.prompt.parts : [];
     for (const part of parts) {
       for (const seg of part && Array.isArray(part.segments) ? part.segments : []) {
@@ -684,7 +689,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   apiKey: null, // { enc: base64 } from safeStorage; never plain text on disk
   verifyOnScan: null, // null = the default: on when a key is set
   view: 'list',
-  theme: null, // null = the default theme, 'royal'; set to 'royal' or 'nord' once chosen
+  theme: null, // null = Stone; legacy Royal and Nord choices are kept
   recentProjects: [], // [{ root, name, lastScan }], newest first
   bounds: null,
   maximized: false,
@@ -966,7 +971,7 @@ function start(options = {}) {
       throw inputError('"Check every scan with Claude" must be on or off.');
     }
     if ('view' in patch && !VIEWS.includes(patch.view)) throw inputError('The view must be "list" or "map".');
-    if ('theme' in patch && !THEMES.includes(patch.theme)) throw inputError('The theme must be "royal" or "nord".');
+    if ('theme' in patch && !THEMES.includes(patch.theme)) throw inputError('Choose Stone, Royal or Nord.');
 
     if (key !== undefined) {
       if (!key) {
@@ -990,6 +995,7 @@ function start(options = {}) {
     if ('verifyOnScan' in patch) settings.verifyOnScan = patch.verifyOnScan;
     if ('view' in patch) settings.view = patch.view;
     if ('theme' in patch) settings.theme = patch.theme;
+    if ('theme' in patch && !IS_MAC && win && typeof win.setTitleBarOverlay === 'function' && !win.isDestroyed()) win.setTitleBarOverlay(titleBarFor(settings.theme));
     saveSettings();
     return publicSettings();
   }
@@ -1311,9 +1317,9 @@ function start(options = {}) {
       show: false,
       title: APP_NAME,
       icon: fs.existsSync(ICON) ? ICON : undefined,
-      backgroundColor: TITLE_BAR.color,
+      backgroundColor: titleBarFor(settings.theme).color,
       titleBarStyle: 'hidden',
-      titleBarOverlay: IS_MAC ? true : { ...TITLE_BAR },
+      titleBarOverlay: IS_MAC ? true : titleBarFor(settings.theme),
       ...(IS_MAC ? { trafficLightPosition: { x: 16, y: 16 } } : {}),
       webPreferences: {
         preload: PRELOAD,

@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {
+      "line": 12,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nBe clear.\n---\n[user|messages[0].content]\nHello."
+    }
+  ],
+  "issues": []
+}

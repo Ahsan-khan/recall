@@ -12,6 +12,8 @@ const { app } = require('electron');
 const H = require('./ui-harness.js');
 const L = require('../logic.js');
 const inventory = require('./sample-inventory.js');
+const fs = require('node:fs');
+const { withProject } = require('../../../test/helpers/scan-temp');
 
 // One fixed profile folder in the system temp folder, reused by every run.
 const PROFILE = path.join(os.tmpdir(), 'recall-ui-e2e');
@@ -125,15 +127,16 @@ app.whenReady().then(async () => {
     ok(heads.every((x, i) => Math.abs(x - grid[0][i]) <= 2), 'each STEP label sits over its column');
     const widths = await H.js(win, `[...new Set([...document.querySelectorAll('#map .node')].map((n) => Math.round(n.getBoundingClientRect().width)))]`);
     eq(widths.length, 1, 'every card has the same width');
-    ok(widths[0] >= 180 && widths[0] <= 222, 'card width ' + widths[0]);
+    ok(widths[0] >= 210 && widths[0] <= 310, 'readable preview card width ' + widths[0]);
+    ok((await H.js(win, text('.node .excerpt'))).length > 10, 'cards show prompt text before opening');
     eq(await H.js(win, `document.querySelectorAll('.lane.wf .cell.join').length`), 4, 'one connector before each step after the first');
     eq(await H.js(win, `document.querySelectorAll('.lane.loose .cell.join, .lane.loose .cell').length`), 0, 'no connectors outside workflows');
     const mid = await H.js(win, `(() => { const c = document.querySelectorAll('.lane.wf .cell.join')[0]; const n = c.querySelector('.node').getBoundingClientRect(); const r = c.getBoundingClientRect(); const a = getComputedStyle(c, '::before'); return { line: Math.round(r.top + parseFloat(a.top) + parseFloat(a.marginTop) + parseFloat(a.height) / 2 - (n.top + n.height / 2)), w: parseFloat(a.width) }; })()`);
     ok(Math.abs(mid.line) <= 1 && mid.w > 10, 'the connector is centred on the cards: ' + JSON.stringify(mid));
     eq(await H.js(win, texts('.lane.wf .lane-m')), ['handle_ticket() · 4 steps', 'build_crew() · 2 steps'], 'entry function and step count');
     ok((await H.js(win, `${q('.lane.wf .lane-h')}.dataset.tip`)).includes('support/pipeline.py:12'), 'the lane header shows file:line on hover');
-    const tints = await H.js(win, `[...document.querySelectorAll('.lane')].map((l) => getComputedStyle(l).backgroundColor)`);
-    ok(tints[0] !== tints[1] && tints[0] === tints[2], 'lanes alternate a subtle tint');
+    const accents = await H.js(win, `[...document.querySelectorAll('.lane.wf')].map((l) => getComputedStyle(l.querySelector('.node')).borderTopColor)`);
+    ok(accents[0] !== accents[1], 'workflow accents distinguish the lanes');
     eq(await H.js(win, `getComputedStyle(${q('.lane')}).borderBottomStyle`), 'solid', 'lanes are separated by rules');
     eq(await H.js(win, `[...document.querySelectorAll('.lane.wf')][0].querySelectorAll('.node .nm').length`), 4, 'four cards in the first lane');
     eq(await H.js(win, `[...document.querySelectorAll('.lane.wf')[0].querySelectorAll('.node .nm')].map((n) => n.textContent)`), ['Triage ticket', 'Extract fields', 'Write reply', 'Score answer'], 'Handle ticket steps');
@@ -142,7 +145,7 @@ app.whenReady().then(async () => {
     eq(await H.js(win, `${nodeBy('A possible AI call')}.classList.contains('st-bad')`), true, 'an issue is a couldn’t-read node');
     eq(await H.js(win, `getComputedStyle(${nodeBy('Escalation note')}).borderTopStyle`), 'dashed', 'couldn’t read: a dashed card');
     eq(await H.js(win, `getComputedStyle(${nodeBy('Escalation note')}.querySelector('.dot')).backgroundColor`), 'rgba(0, 0, 0, 0)', 'couldn’t read: a hollow dot');
-    ok((await H.js(win, `getComputedStyle(${nodeBy('Score answer')}.querySelector('.dot')).boxShadow`)).includes('rgb(242, 199, 107)'), 'needs a look: a ring in the status colour');
+    ok((await H.js(win, `getComputedStyle(${nodeBy('Score answer')}.querySelector('.dot')).boxShadow`)).includes('rgb(166, 117, 42)'), 'needs a look: a ring in the status colour');
     eq(await H.js(win, `${nodeBy('Extract fields')}.querySelector('.pn').textContent`), 'openai', 'provider in lower case');
     eq(await H.js(win, `getComputedStyle(${nodeBy('Extract fields')}.querySelector('.pm')).backgroundColor === getComputedStyle(document.documentElement).getPropertyValue('--pv-openai').trim().replace(/^#(..)(..)(..)$/, (m, r, g, b) => \`rgb(\${parseInt(r, 16)}, \${parseInt(g, 16)}, \${parseInt(b, 16)})\`)`), true, 'the provider mark uses the openai hue');
     await hover(win, 'Extract fields');
@@ -290,19 +293,20 @@ app.whenReady().then(async () => {
     eq(await H.js(win, 'document.activeElement.id'), 'api-key', 'the key field has focus');
   });
 
-  await check('themes: Royal by default; the toggle, Alt+1/Alt+2 and Settings switch and remember it', {}, async (win) => {
-    eq(await H.js(win, 'document.documentElement.dataset.theme'), 'royal', 'default');
+  await check('themes: Stone by default; the toggle, legacy shortcuts and Settings switch and remember it', {}, async (win) => {
+    eq(await H.js(win, 'document.documentElement.dataset.theme'), 'stone', 'default');
+    eq(await H.js(win, 'getComputedStyle(document.body).backgroundColor'), 'rgb(245, 243, 238)', 'cream canvas');
     await H.click(win, q('#theme'));
-    eq(await H.js(win, 'document.documentElement.dataset.theme'), 'nord', 'toggle');
+    eq(await H.js(win, 'document.documentElement.dataset.theme'), 'royal', 'toggle');
     await H.key(win, '1', ['alt']);
     eq(await H.js(win, 'document.documentElement.dataset.theme'), 'royal', 'Alt+1');
     await H.key(win, '2', ['alt']);
     eq(await H.js(win, 'document.documentElement.dataset.theme'), 'nord', 'Alt+2');
     await H.click(win, q('#settings-btn'));
-    await H.click(win, q('#settings [data-theme="royal"]'));
-    eq(await H.js(win, 'document.documentElement.dataset.theme'), 'royal', 'Settings');
-    eq(await H.js(win, `getComputedStyle(document.body).backgroundColor`), 'rgb(22, 15, 46)', 'Royal background');
-    eq(calls(await log(win), 'setSettings').map((e) => e.args[0].theme), ['nord', 'royal', 'nord', 'royal'], 'each change is saved in settings');
+    await H.click(win, q('#settings [data-theme="stone"]'));
+    eq(await H.js(win, 'document.documentElement.dataset.theme'), 'stone', 'Settings');
+    eq(await H.js(win, `getComputedStyle(document.body).backgroundColor`), 'rgb(245, 243, 238)', 'Stone background');
+    eq(calls(await log(win), 'setSettings').map((e) => e.args[0].theme), ['royal', 'royal', 'nord', 'stone'], 'each change is saved in settings');
   });
 
   await check('a saved theme is used at start', { theme: 'nord' }, async (win) => {
@@ -363,7 +367,7 @@ app.whenReady().then(async () => {
     await H.selectPrompt(win, 'Score answer');
     const unnamed = await H.js(win, '[...document.querySelectorAll(\'button\')].filter((b) => !b.closest(\'[hidden]\') && !(b.textContent.trim() || b.getAttribute(\'aria-label\'))).length');
     eq(unnamed, 0, 'unnamed buttons');
-    const seen = `(() => { const sc = ${q('#scroller')}.getBoundingClientRect(); const lane = ${q('.lane-h')}.getBoundingClientRect(); const n = ${q('#map .node.sel')}.getBoundingClientRect(); return n.left >= lane.right - 1 && n.right <= sc.right + 1; })()`;
+    const seen = `(() => { const sc = ${q('#scroller')}.getBoundingClientRect(); const n = ${q('#map .node.sel')}.getBoundingClientRect(); return n.left >= sc.left - 1 && n.right <= sc.right + 1; })()`;
     for (const [w, h] of [[1280, 820], [1440, 900], [2560, 860]]) {
       win.setContentSize(w, h);
       await H.sleep(300);
@@ -417,6 +421,56 @@ app.whenReady().then(async () => {
     eq(new Set(royal).size, keys.length, 'Royal hues are distinct');
     eq(new Set(nord).size, keys.length, 'Nord hues are distinct');
     ok(royal.some((c, i) => c !== nord[i]), 'the hues follow the theme');
+  });
+
+  await withProject({ 'prompts.py': 'DEFAULT_SYSTEM_PROMPT = "Be helpful."\n' }, async (dir, tools) => {
+    const inv = (await tools.scan()).inv;
+    const projectFile = path.join(os.tmpdir(), `recall-template-ui-${process.pid}.json`);
+    fs.writeFileSync(projectFile, JSON.stringify({ root: dir, name: 'template-project', inventory: inv }));
+    try {
+      await check('source templates: visible without AI calls, clearly labelled, editable with diff, save and undo', { projectFile, recents: [] }, async (win) => {
+        await H.openSample(win);
+        eq(await H.js(win, text('#workspace-title')), 'Source templates', 'a project without workflows opens on its readable definitions');
+        await H.click(win, q('[data-browse="sources"]'));
+        eq(await H.js(win, text('#workspace-title')), 'Source templates', 'the source view has a clear heading');
+        eq(await H.js(win, texts('.lane.templates .nm')), ['Default system prompt'], 'the source definition is visible');
+        await H.selectPrompt(win, 'Default system prompt');
+        ok((await H.js(win, text('.template-notice'))).includes('runtime values'), 'runtime limits are explicit');
+        ok((await H.js(win, text('#ph-status'))).includes('source template'), 'not claimed to be a checked model request');
+        await H.caretIn(win, 'Be helpful.', 'end');
+        await H.type(win, ' Be concise.');
+        await H.waitFor(win, `${text('#ebar')}.startsWith('1 change')`);
+        await H.click(win, q('[data-act="review"]'));
+        await H.waitFor(win, `${text('#pb')}.includes('Be helpful. Be concise.')`);
+        ok((await H.js(win, text('#pb'))).includes('DEFAULT_SYSTEM_PROMPT'), 'review shows the exact source definition');
+        await H.key(win, 's', ['control']);
+        await H.waitFor(win, `${text('#ebar')}.includes('Saved into prompts.py')`);
+        ok((await H.js(win, text('#pb'))).includes('Be helpful. Be concise.'), 'the template remains open after saving');
+        eq(calls(await log(win), 'saveEdits').length, 1, 'one source save');
+        eq(tools.read('prompts.py'), 'DEFAULT_SYSTEM_PROMPT = "Be helpful."\n', 'the fake UI never changes the source on disk');
+        await H.click(win, q('[data-act="undo-save"]'));
+        await H.waitFor(win, `${text('#ebar')}.includes('Undone.')`);
+        ok(!(await H.js(win, text('#pb'))).includes('Be concise.'), 'saved source changes can be undone');
+      });
+    } finally {
+      fs.unlinkSync(projectFile);
+    }
+  });
+
+  await check('sidebar: all prompts and workflows keep their entries and unsaved text', {}, async (win) => {
+    await H.openSample(win);
+    eq(await H.js(win, text('#nav-flows')), '2', 'workflow count');
+    eq(await H.js(win, text('#nav-all')), '16', 'prompt count');
+    await H.selectPrompt(win, 'Extract fields');
+    await H.caretIn(win, 'Return JSON', 'end');
+    await H.type(win, ' Be brief.');
+    await H.click(win, q('[data-browse="all"]'));
+    eq(await H.js(win, text('#workspace-title')), 'All prompts', 'all prompts heading');
+    eq(await H.js(win, 'document.querySelectorAll(".lane.all .node").length === window.RecallUI.state.model.items.length'), true, 'no entries disappear in the flat view');
+    await H.selectPrompt(win, 'Extract fields');
+    ok((await H.js(win, text('#pb'))).includes('Be brief.'), 'unsaved text survives navigation');
+    await H.click(win, q('[data-browse="workflows"]'));
+    eq(await H.js(win, 'document.querySelectorAll(".lane.wf").length'), 2, 'workflow lanes return');
   });
 
   const failed = results.filter((r) => !r.ok).length;

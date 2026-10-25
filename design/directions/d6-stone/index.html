@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recall · Stone & burgundy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#"><img src="../../assets/recall-ai-prompts.png" alt="">Recall<span>preview</span></a>
+    <button class="project"><span class="project-icon">T</span><span>Tallyfern Helpdesk<small>helpdesk-ai</small></span><span class="chevron">⌄</span></button>
+    <nav>
+      <button class="active" data-view="flows"><span>▤</span>Workflows<b id="flow-count">3</b></button>
+      <button data-view="all"><span>≡</span>All prompts<b id="call-count">16</b></button>
+    </nav>
+    <div class="side-note"><span class="small-label">IN YOUR CODE</span><p>Your prompts stay exactly where you wrote them.</p></div>
+    <div class="side-bottom"><button id="switch-project">↗ &nbsp; Try another sample</button><button>⚙ &nbsp; Settings</button><small>Stone & burgundy · design preview</small></div>
+  </aside>
+  <div class="workspace">
+    <header class="toolbar"><span>Tallyfern Helpdesk <i>/</i> <strong>Workflows</strong></span><div><button class="search" id="search-button">Find a prompt <kbd>Ctrl K</kbd></button><button class="scan" id="scan-button">↻ &nbsp; Scan project</button></div></header>
+    <main>
+      <section class="heading"><div><span class="small-label">YOUR PROJECT</span><h1>Workflows</h1><p>The prompts behind each step, together.</p></div><span class="scan-status">Scanned just now <span>·</span> <b id="total">16 prompts</b></span></section>
+      <div class="content"><section class="board" id="board" aria-label="Workflows"></section><aside class="editor" id="editor" hidden></aside></div>
+      <footer><span id="footer-text">Read from your source files. Nothing changes until you save.</span><span>↑ ↓ navigate &nbsp; · &nbsp; Enter open</span></footer>
+    </main>
+  </div>
+  <script src="../../shared/data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

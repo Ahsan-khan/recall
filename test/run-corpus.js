@@ -440,6 +440,7 @@ async function runCase(kase) {
     const problems = [
       ...compareCalls(expected.calls || [], first.calls),
       ...compareIssues(expected.issues || [], first.issues),
+      ...(expected.templates ? compareCalls(expected.templates, first.templates || []).map((p) => 'source template: ' + p) : []),
     ];
     if (stableJson(first) !== stableJson(second)) problems.push('two scans of the same files gave different inventories (SPEC 4.6)');
     return problems;
@@ -460,6 +461,10 @@ function expectationProblems(expected) {
   const problems = [];
   if (expected.calls !== undefined && !Array.isArray(expected.calls)) problems.push('"calls" must be an array');
   if (expected.issues !== undefined && !Array.isArray(expected.issues)) problems.push('"issues" must be an array');
+  if (expected.templates !== undefined && !Array.isArray(expected.templates)) problems.push('"templates" must be an array');
+  for (const [i, c] of (Array.isArray(expected.templates) ? expected.templates : []).entries()) {
+    if (!Number.isInteger(c && c.line) || typeof (c && c.api) !== 'string') problems.push(`templates[${i}] needs a whole-number "line" and an "api" string`);
+  }
   for (const [i, c] of (Array.isArray(expected.calls) ? expected.calls : []).entries()) {
     if (!Number.isInteger(c && c.line) || typeof (c && c.api) !== 'string') problems.push(`calls[${i}] needs a whole-number "line" and an "api" string`);
   }

@@ -145,6 +145,13 @@ function formatSummary(inventory) {
     if (call.verification && call.verification.message) lines.push(`    note: ${call.verification.message}`);
     lines.push('');
   });
+  if (inventory.templates && inventory.templates.length) {
+    lines.push(`Source templates (${inventory.templates.length})`, 'These are definitions in your code; runtime text may differ.', '');
+    for (const template of inventory.templates) {
+      lines.push(`${template.name}  ${template.file}:${template.line}`);
+      lines.push(indent(visible(renderPrompt(template.prompt)), '    '), '');
+    }
+  }
   if (!inventory.issues.length) {
     lines.push('No issues.');
   } else {
