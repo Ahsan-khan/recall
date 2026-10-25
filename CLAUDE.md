@@ -2,6 +2,10 @@
 
 Recall finds the prompts in a project's code, shows them as a swimlane board, and edits them in place. `SPEC.md` is the build contract; `notes/` holds one note per piece of work.
 
+## First rule
+
+- **Read every file in ai_memory/ (start with ai_memory/README.md) before planning or building.**
+
 ## Running things
 
 - **Node may not be on PATH.** On this PC Node is a per-user install in `C:/Users/Ahsan/AppData/Local/Programs/nodejs`. In Git Bash, start with `export PATH="/c/Users/Ahsan/AppData/Local/Programs/nodejs:$PATH"`.
