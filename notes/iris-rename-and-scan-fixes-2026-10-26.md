@@ -47,4 +47,5 @@ Found by scanning the owner's Desktop projects read-only with the CLI, then 30 s
 - Notebooks, Vue/Svelte/Astro and other languages are flagged, not read. Reading `.ipynb` code cells and `<script>` blocks exactly (with editing) is the natural next step.
 - No installer was built and nothing was installed: the installed app is still Recall 0.2.2 in `%LOCALAPPDATA%\Programs\recall`.
 - Scans of big folders now read more files (promotion), so the ComfyUI folder takes about 19 s instead of 10 s.
-- The logo is the Recall return-arrow emblem; a new one for the name Iris was not asked for.
+- Logo: replaced on 2026-10-27 by the Iris flower the owner chose (`design/assets/iris-flower.svg`, see `design/assets/README.md`).
+- Installer: `distIris Setup 0.3.0.exe` built on 2026-10-27 with the new logo; the owner installs it.

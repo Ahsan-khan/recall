@@ -9,4 +9,5 @@ Supersedes the product name and version everywhere in files 01 to 11. Full recor
 - **Corpus:** `test/corpus/synthetic/` holds 30 realistic codebases. Their keys may use `contains` (exact fragments) instead of a full `render`. Gray-area decisions are in the note.
 - **Owner's own projects (read-only CLI scans):** FileHop now shows its 2 OpenAI image requests; the ComfyUI-based `ablitirated-video` finishes in about 19 s (it never finished before). jennie, rs-personality-lab, osrs-pvp, local_ai_coder: same results, faster.
 - **Tests (2026-10-26):** unit 1047 (1043 pass, 4 skipped, 0 fail); corpus 263 of 263; offscreen UI 26 passed.
-- **Not done:** no installer built, nothing installed (installed app is still Recall 0.2.2), nothing committed or pushed.
+- **Logo (2026-10-27):** an iris flower whose petals are the prompt cards, with the AI chip; chosen by the owner from four directions and approved. Source `design/assets/iris-flower.svg`, rendered by `design/render-logo.js` to `src/renderer/brand/iris.png`; `npm run icon` makes `build/icon.png`.
+- **Installer:** `distIris Setup 0.3.0.exe` (2026-10-27, new logo). The owner runs it; Recall 0.2.2 stays installed alongside until they uninstall it. Committed on `iris-0.3.0`; not pushed.

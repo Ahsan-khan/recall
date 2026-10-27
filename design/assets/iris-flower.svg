@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Iris logo (2026-10-27): an iris flower whose three petals are prompt cards (denim, coral,
+       ivory with a >_ prompt), an amber AI chip, burgundy falls with a coral edge, and a stem.
+       Palette: burgundy #702D40, coral #D87961, denim #6786A0, ivory #FFF4E4, amber #C9934B. -->
+  <defs>
+    <linearGradient id="denim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#86A3BB"/>
+      <stop offset="1" stop-color="#55728C"/>
+    </linearGradient>
+    <linearGradient id="denimEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#46607A"/>
+      <stop offset="1" stop-color="#34495F"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EE9A80"/>
+      <stop offset="1" stop-color="#CF6A52"/>
+    </linearGradient>
+    <linearGradient id="coralEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B9563F"/>
+      <stop offset="1" stop-color="#9C4532"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFBF3"/>
+      <stop offset="1" stop-color="#F6E7D0"/>
+    </linearGradient>
+    <linearGradient id="ivoryEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E2CDAE"/>
+      <stop offset="1" stop-color="#CDB38F"/>
+    </linearGradient>
+    <linearGradient id="burgundy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8E3B53"/>
+      <stop offset="1" stop-color="#5A2032"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F0C27A"/>
+      <stop offset="1" stop-color="#BF8638"/>
+    </linearGradient>
+    <filter id="shadow" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="3400" height="3400">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#3A1420" flood-opacity="0.30"/>
+    </filter>
+    <filter id="soft" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="3400" height="3400">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#3A1420" flood-opacity="0.28"/>
+    </filter>
+    <!-- a petal: a prompt card that narrows toward its base; base centre at 0,0 -->
+    <path id="petal" d="M -150 -372 C -150 -448 -86 -486 0 -486 C 86 -486 150 -448 150 -372 L 114 -40 Q 110 0 70 0 L -70 0 Q -110 0 -114 -40 Z"/>
+  </defs>
+
+  <g transform="translate(0 -62)">
+    <!-- stem -->
+    <path d="M 512 740 C 508 830 520 890 508 962" fill="none" stroke="url(#burgundy)" stroke-width="44" stroke-linecap="round" filter="url(#soft)"/>
+
+    <!-- falls: two burgundy petals drooping outward, with a coral edge -->
+    <g filter="url(#shadow)">
+      <path d="M 516 676 C 418 676 318 716 286 792 C 264 846 284 904 330 900 C 366 896 374 858 390 826 C 418 778 466 762 516 760 Z" fill="#D87961"/>
+      <path d="M 516 694 C 424 694 334 730 304 798 C 286 842 300 888 334 886 C 362 884 368 852 382 826 C 410 780 462 770 516 770 Z" fill="url(#burgundy)"/>
+      <path d="M 508 676 C 606 676 706 716 738 792 C 760 846 740 904 694 900 C 658 896 650 858 634 826 C 606 778 558 762 508 760 Z" fill="#D87961"/>
+      <path d="M 508 694 C 600 694 690 730 720 798 C 738 842 724 888 690 886 C 662 884 656 852 642 826 C 614 780 562 770 508 770 Z" fill="url(#burgundy)"/>
+    </g>
+
+    <!-- left petal: denim card -->
+    <g transform="translate(512 712) rotate(-31)" filter="url(#shadow)">
+      <use href="#petal" transform="translate(-10 10)" fill="url(#denimEdge)"/>
+      <use href="#petal" fill="url(#denim)"/>
+      <path d="M -104 -386 L 30 -386" stroke="#FFF4E4" stroke-opacity="0.55" stroke-width="20" stroke-linecap="round"/>
+      <path d="M -104 -330 L -10 -330" stroke="#FFF4E4" stroke-opacity="0.40" stroke-width="20" stroke-linecap="round"/>
+    </g>
+
+    <!-- right petal: coral card -->
+    <g transform="translate(512 712) rotate(31)" filter="url(#shadow)">
+      <use href="#petal" transform="translate(10 10)" fill="url(#coralEdge)"/>
+      <use href="#petal" fill="url(#coral)"/>
+      <path d="M -30 -386 L 104 -386" stroke="#FFF4E4" stroke-opacity="0.55" stroke-width="20" stroke-linecap="round"/>
+      <path d="M 10 -330 L 104 -330" stroke="#FFF4E4" stroke-opacity="0.40" stroke-width="20" stroke-linecap="round"/>
+    </g>
+
+    <!-- front petal: ivory card with the prompt -->
+    <g transform="translate(512 726) scale(1.06)" filter="url(#shadow)">
+      <use href="#petal" transform="translate(0 12)" fill="url(#ivoryEdge)"/>
+      <use href="#petal" fill="url(#ivory)"/>
+      <polyline points="-98,-392 -52,-356 -98,-320" fill="none" stroke="#702D40" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M -28 -320 L 44 -320" stroke="#702D40" stroke-width="27" stroke-linecap="round"/>
+      <path d="M -98 -252 L 96 -252" stroke="#702D40" stroke-width="23" stroke-linecap="round"/>
+      <path d="M -98 -192 L 62 -192" stroke="#702D40" stroke-width="23" stroke-linecap="round"/>
+      <path d="M -94 -132 L 22 -132" stroke="#702D40" stroke-width="23" stroke-linecap="round"/>
+    </g>
+
+    <!-- AI chip -->
+    <g transform="translate(676 262)" filter="url(#shadow)">
+      <g stroke="#B57E35" stroke-width="13" stroke-linecap="round">
+        <path d="M -38 -84 L -38 -64 M 0 -84 L 0 -64 M 38 -84 L 38 -64"/>
+        <path d="M 84 -38 L 64 -38 M 84 0 L 64 0 M 84 38 L 64 38"/>
+        <path d="M -84 -38 L -64 -38 M -84 0 L -64 0 M -84 38 L -64 38"/>
+      </g>
+      <rect x="-70" y="-70" width="140" height="140" rx="30" fill="url(#amber)"/>
+      <rect x="-70" y="-70" width="140" height="140" rx="30" fill="none" stroke="#A9732C" stroke-width="5"/>
+      <text x="0" y="27" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="78" fill="#702D40">AI</text>
+    </g>
+  </g>
+</svg>
