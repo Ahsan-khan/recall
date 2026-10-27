@@ -239,7 +239,7 @@ class Matcher {
       const best = hits[0];
       if (best.how === 'possible') {
         issues.push({ file: fi.rel, line: lineOf(fi, n), kind: 'possible-call',
-          message: `This looks like ${article(best.entry.label)} (.${best.chain.join('.')}), but Recall could not confirm `
+          message: `This looks like ${article(best.entry.label)} (.${best.chain.join('.')}), but Iris could not confirm `
             + `the client comes from ${(best.entry.packages || []).join(' or ')}.` });
         return;
       }
@@ -816,28 +816,13 @@ class Matcher {
    * @returns {{v: object, node: object, ctx: object}|null}
    */
   jsonStringifyArg(at, ctx) {
-    let node = unwrap(at.node);
-    let nctx = at.ctx;
-    for (let hops = 0; hops < 4 && ts.isIdentifier(node); hops++) {
-      const init = this.ev.constInitializer(node, nctx);
-      if (!init) return null;
-      node = unwrap(init.node);
-      nctx = init.ctx;
-    }
-    if (!ts.isCallExpression(node)) return null;
-    const fn = this.ev.evaluate(node.expression, this.ev.deeper(nctx));
-    if (!(fn.k === 'global' && fn.path.join('.') === 'JSON.stringify') || !node.arguments[0]) return null;
-    if (node.arguments[1] && !['null', 'undefined'].includes(unwrap(node.arguments[1]).getText(nctx.fi.sf))) {
-      const rep = this.ev.evaluate(node.arguments[1], this.ev.deeper(nctx));
-      if (!(rep.k === 'null' || rep.k === 'undef')) return null;
-    }
-    const arg = node.arguments[0];
-    return { v: this.ev.evaluate(arg, this.ev.deeper(nctx)), node: arg, ctx: nctx };
+    return jsonStringifyTarget(this.ev, at);
   }
+
 
   /**
    * One 'possible-call' issue per AI host a file spells in a string literal that nothing accounts
-   * for (see findSites): a request to it that Recall could not read may be there.
+   * for (see findSites): a request to it that Iris could not read may be there.
    * @param {object} fi
    * @param {Set<string>} hostsSeen
    * @param {object[]} issues
@@ -853,8 +838,8 @@ class Matcher {
         const socket = /wss?:\/\/$/i.test(tok.text.slice(0, tok.text.indexOf(host)));
         issues.push({ file: fi.rel, line: fi.map.position(tok.start).line, kind: 'possible-call',
           message: socket
-            ? `Names a WebSocket address on ${host}, but Recall found no realtime event in this file that it can read.`
-            : `Mentions ${host}, but Recall found no request to it with a JSON body it can read.` });
+            ? `Names a WebSocket address on ${host}, but Iris found no realtime event in this file that it can read.`
+            : `Mentions ${host}, but Iris found no request to it with a JSON body it can read.` });
       }
     }
   }
@@ -945,10 +930,44 @@ function locatePath(ev, args, path, ctx, callNode) {
  * @param {string} key
  * @returns {object}
  */
+/**
+ * For a JSON.stringify(obj) value (written inline or held in a const), the object; else null.
+ * @param {object} ev
+ * @param {{v: object, node: object, ctx: object}} at
+ * @returns {{v: object, node: object, ctx: object}|null}
+ */
+function jsonStringifyTarget(ev, at) {
+  let node = unwrap(at.node);
+  let nctx = at.ctx;
+  for (let hops = 0; hops < 4 && ts.isIdentifier(node); hops++) {
+    const init = ev.constInitializer(node, nctx);
+    if (!init) return null;
+    node = unwrap(init.node);
+    nctx = init.ctx;
+  }
+  if (!ts.isCallExpression(node)) return null;
+  const fn = ev.evaluate(node.expression, ev.deeper(nctx));
+  if (!(fn.k === 'global' && fn.path.join('.') === 'JSON.stringify') || !node.arguments[0]) return null;
+  if (node.arguments[1] && !['null', 'undefined'].includes(unwrap(node.arguments[1]).getText(nctx.fi.sf))) {
+    const rep = ev.evaluate(node.arguments[1], ev.deeper(nctx));
+    if (!(rep.k === 'null' || rep.k === 'undef')) return null;
+  }
+  const arg = node.arguments[0];
+  return { v: ev.evaluate(arg, ev.deeper(nctx)), node: arg, ctx: nctx };
+}
+
 function stepInto(ev, cur, key) {
+  // a member of a JSON string the code builds with JSON.stringify({...}) (Bedrock's body)
+  if (cur.v && cur.v.k !== 'obj' && cur.v.k !== 'param' && cur.node && cur.ctx) {
+    const json = jsonStringifyTarget(ev, cur);
+    if (json && json.v.k === 'obj') cur = json;
+  }
   const v = cur.v;
   if (v.k === 'param') return { v: { ...v, path: v.path.concat([{ key }]), node: v.node }, node: cur.node, ctx: cur.ctx, partOfParam: true };
   if (v.k === 'undef' || v.k === 'null' || v.k === 'missing') return { absent: true };
+  // a member of a known string, number or boolean (`systemPrompt: 'text'` read as
+  // systemPrompt.append): such a value has none, so that slot is not there
+  if (v.k === 'str' || v.k === 'num' || v.k === 'bool') return { absent: true };
   if (v.k !== 'obj' && v.k !== 'module' && v.k !== 'ns' && v.k !== 'json') {
     return { unknown: v.k === 'unknown' ? v.reason : R.options, node: cur.node, ctx: cur.ctx, deps: depsOf(v), value: v };
   }

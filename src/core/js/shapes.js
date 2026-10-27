@@ -174,7 +174,7 @@ class Shapes {
     if (type === null && typeV.k !== 'missing') return [dynamicSeg(node, ctx, 'a content block whose type is known only at runtime', depsOf(typeV))];
     if (type === null || this.textBlocks.has(type)) {
       const t = this.ev.getMember(v, 'text', node, ctx);
-      if (t.k === 'missing') return [type === null ? dynamicSeg(node, ctx, 'a content block Recall cannot read', []) : dynamicSeg(node, ctx, 'a text block built at runtime', [])];
+      if (t.k === 'missing') return [type === null ? dynamicSeg(node, ctx, 'a content block Iris cannot read', []) : dynamicSeg(node, ctx, 'a text block built at runtime', [])];
       const tnode = memberNode(v, 'text');
       return this.ev.toSegments(t, tnode || node, tnode ? v.ctx : ctx, 'top');
     }
@@ -532,7 +532,7 @@ function splitTemplateVars(seg, format) {
   }
   if (format === 'unsupported') {
     if (!/[{}]/.test(v)) return [seg];
-    return [{ type: 'dynamic', expr: shortText(v), reason: 'a template format Recall does not read yet', fi: seg.fi, file: seg.file, start: seg.start, end: seg.end, deps: [] }];
+    return [{ type: 'dynamic', expr: shortText(v), reason: 'a template format Iris does not read yet', fi: seg.fi, file: seg.file, start: seg.start, end: seg.end, deps: [] }];
   }
   const nodes = parseTemplate(v, format);
   if (!nodes) {
@@ -605,7 +605,7 @@ function textPiece(seg, a, b, text, format) {
   const sub = subRange(seg, a, b);
   if (!sub) {
     return { ...seg, value: text, lit: null, map: null, editable: false,
-      readonlyReason: seg.readonlyReason || 'text between template variables that Recall cannot map back to the code' };
+      readonlyReason: seg.readonlyReason || 'text between template variables that Iris cannot map back to the code' };
   }
   const lit = { ...seg.lit, cs: sub.cs, ce: sub.ce, js: { ...seg.lit.js, sub: true, steps: seg.lit.js.steps.concat([{ t: 'vars', format }]) },
     transforms: seg.lit.transforms.concat(['template-vars']) };
@@ -678,7 +678,7 @@ function parseMustache(template) {
 }
 
 /** The reason for braces in a template of a package whose brace rules are not verified. */
-const UNVERIFIED_BRACES = 'braces this package may read in a way Recall has not checked';
+const UNVERIFIED_BRACES = 'braces this package may read in a way Iris has not checked';
 
 /**
  * The template nodes of a text for a format ('f-string', 'mustache', 'unverified'), or null.

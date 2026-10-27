@@ -1,0 +1,21 @@
+{
+  "name": "quillnest",
+  "productName": "Quillnest",
+  "version": "1.3.2",
+  "private": true,
+  "description": "A desktop notebook that tidies, tags and answers questions about your notes with a local Ollama model.",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "lint": "eslint src",
+    "dist": "electron-builder --win --mac"
+  },
+  "dependencies": {
+    "ollama": "0.5.16"
+  },
+  "devDependencies": {
+    "electron": "36.4.0",
+    "electron-builder": "26.0.12",
+    "eslint": "9.29.0"
+  }
+}

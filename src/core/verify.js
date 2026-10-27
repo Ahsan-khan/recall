@@ -117,7 +117,7 @@ const READER_SCHEMA = Object.freeze({
 });
 
 /** The second reader's instructions (the system prompt). */
-const READER_SYSTEM = `You are the second reader in Recall, a tool that shows developers the prompts their code sends to AI models and lets them edit those prompts where they are written. A deterministic parser, the first reader, has already read the same code. You read it again on your own, and the tool compares the two readings character by character: when they agree, the prompt is marked verified; when they differ, a person looks at it. Your reading is only useful if it is independent and exact. Work everything out from the code itself, copy text character for character, and never paraphrase, summarise, shorten, correct or tidy it.
+const READER_SYSTEM = `You are the second reader in Iris, a tool that shows developers the prompts their code sends to AI models and lets them edit those prompts where they are written. A deterministic parser, the first reader, has already read the same code. You read it again on your own, and the tool compares the two readings character by character: when they agree, the prompt is marked verified; when they differ, a person looks at it. Your reading is only useful if it is independent and exact. Work everything out from the code itself, copy text character for character, and never paraphrase, summarise, shorten, correct or tidy it.
 
 # What you receive
 

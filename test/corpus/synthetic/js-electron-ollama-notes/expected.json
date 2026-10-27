@@ -1,0 +1,61 @@
+{
+  "product": {
+    "name": "Quillnest",
+    "tagline": "A desktop notebook that tidies, tags and answers questions about your notes with a local Ollama model."
+  },
+  "calls": [
+    {
+      "file": "src/main/ipc.js",
+      "line": 36,
+      "api": "ollama.chat",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "You answer questions about the user's own notebook. The notes you may use come in the next message.\n\nAnswer only from those notes.",
+        "Keep answers short: one paragraph, or a short list when the question asks for several things.\n",
+        "Notes you may quote from:\n\n"
+      ]
+    },
+    {
+      "file": "src/main/main.js",
+      "line": 35,
+      "api": "ollama.generate",
+      "status": "complete",
+      "contains": [
+        "Reply with the single word ready."
+      ]
+    },
+    {
+      "file": "src/main/summarize.js",
+      "line": 20,
+      "api": "ollama.chat",
+      "status": "partial",
+      "contains": [
+        "You summarize one note from a personal notebook.\n\nWrite three to five bullet points that keep what the writer will need later: decisions, dates, names, numbers and open questions.",
+        "If the note is too short to summarize, reply with the note unchanged.\n"
+      ]
+    },
+    {
+      "file": "src/main/tagger.js",
+      "line": 19,
+      "api": "ollama.chat",
+      "status": "complete",
+      "contains": [
+        "You file notes in a personal notebook by adding tags.\nPick between one and four tags for the note.",
+        "Answer with JSON only, in this shape: {\"tags\": [\"...\"]}",
+        "\n\nTitle: "
+      ]
+    },
+    {
+      "file": "src/main/tagger.js",
+      "line": 36,
+      "api": "ollama.generate",
+      "status": "complete",
+      "contains": [
+        "You suggest a title for a note. Reply with the title only: at most eight words, no quotes, and no full stop at the end.",
+        "Suggest a title for this note:\n\n"
+      ]
+    }
+  ],
+  "issues": []
+}

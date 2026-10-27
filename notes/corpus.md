@@ -362,3 +362,9 @@ These are additions; no SPEC rule was changed. The conventions above fill gaps w
 - **What to compare** per call: line, api, status and render (and file in projects). Treat `⟦*: ` as "any reason". Count unlisted calls as failures.
 - **Issues:** the corpus lists only the issues SPEC requires. The runner fails on any unlisted issue, so an analyzer's informational `possible-call` issue fails a case. That happened in `js/openai_compatible` and `js/openai_realtime_events` (a host named only in `new OpenAI({ baseURL })` or `new WebSocket(...)`), until the JS analyzer stopped reporting hosts whose client calls it reads. If informational issues come back, the runner could warn on unlisted `possible-call` / `unresolved-call` issues instead of failing; that is for the runner's owner to decide.
 - **`textSources`:** the runner doesn't compare it yet. Comparing it with each text segment's `source.literal.contentStart` / `contentEnd` (in render order, skipping empty text) would test SPEC 2's byte offsets with emoji, CJK, CRLF, lone CR and BOMs.
+
+## Addendum, 2026-10-26: synthetic codebases (lead)
+
+- `test/corpus/synthetic/<name>/` holds 30 realistic codebases. Their keys may use `contains` (exact fragments that must appear in the render) instead of `render`; `test/run-corpus.js` checks it.
+- Decided while reviewing them: a value written in `${...}` or an f-string field is a placeholder even when its root holds a call result (as in `samples/recipe-studio`); an instructor-patched client's `chat.completions.create` is `instructor.create`; Bedrock `invoke_model` / `InvokeModelCommand` bodies built with `json.dumps` / `JSON.stringify` are read as `body.system`, `body.messages`, `body.prompt` or `body.inputText`; an unreadable request body is one part, `[*|body]`.
+- Files in languages the scanner doesn't read get one `unsupported` issue at the first line naming an AI host or importing an AI SDK (`src/core/otherlangs.js`).

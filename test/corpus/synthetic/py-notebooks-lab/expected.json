@@ -1,0 +1,21 @@
+{
+  "product": {
+    "name": "Larch review lab",
+    "tagline": "Prompt experiments in Jupyter notebooks, plus the package that runs the chosen prompt. The notebook's call is flagged; the package's call is read."
+  },
+  "calls": [
+    {
+      "file": "lab/labeler.py",
+      "line": 27,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "contains": [
+        "Label one customer review for the Larch Coffee team.\nAnswer with one word: praise, complaint or question.",
+        "<review>\n"
+      ]
+    }
+  ],
+  "issues": [
+    { "file": "notebooks/explore_reviews.ipynb", "line": 28, "kind": "unsupported" }
+  ]
+}

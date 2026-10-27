@@ -17,13 +17,13 @@ const DIRECTIONS = [
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
-    width: 1440, height: 900, show: false, title: 'Recall: design options',
+    width: 1440, height: 900, show: false, title: 'Iris: design options',
     backgroundColor: '#082a1f',
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   const open = (d) => {
     win.loadFile(path.join(__dirname, 'directions', d.id, 'index.html'));
-    win.setTitle(`Recall: design options (${d.label.split(':')[0]})`);
+    win.setTitle(`Iris: design options (${d.label.split(':')[0]})`);
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Designs', submenu: DIRECTIONS.map((d) => ({ label: d.label, accelerator: d.key, click: () => open(d) })) },

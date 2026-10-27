@@ -167,7 +167,7 @@ body.split .wrap { padding-right: 20px; }
 .btn, .btn.big { border-radius: 5px; }
 .btn.primary { font-weight: 550; }
 .start { background: var(--bg); }
-.start-mark { width: 90px; height: 90px; padding: 0; background: url('brand/recall.png') center / contain no-repeat; color: transparent; border: 0; box-shadow: none; font-size: 0; }
+.start-mark { width: 90px; height: 90px; padding: 0; background: url('brand/iris.png') center / contain no-repeat; color: transparent; border: 0; box-shadow: none; font-size: 0; }
 .start h1 { font-weight: 570; letter-spacing: -0.6px; }
 .start p { color: var(--text-2); }
 .seg .sw-stone { background: #702d40; box-shadow: inset 0 0 0 3px #f5f3ee; outline: 1px solid #cab5b5; }

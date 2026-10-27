@@ -1,0 +1,16 @@
+[project]
+name = "bellhop"
+version = "0.9.3"
+description = "Guest chat, maintenance triage and housekeeping planning for the Harbour House Hotel."
+requires-python = ">=3.11"
+dependencies = [
+    "openai-agents==0.6.4",
+    "claude-agent-sdk==0.1.6",
+    "google-adk==1.18.0",
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

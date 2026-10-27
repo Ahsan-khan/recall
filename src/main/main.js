@@ -1,5 +1,5 @@
 'use strict';
-// Recall's Electron main process (SPEC section 8): the window, the window.rc IPC, settings
+// Iris's Electron main process (SPEC section 8): the window, the window.rc IPC, settings
 // (the Anthropic API key encrypted with safeStorage), recent projects, and a check on every input
 // the page sends. Scans, saves and the second reader run in worker threads (scan-host.js).
 //
@@ -20,8 +20,10 @@ const crypto = require('node:crypto');
 const { fileURLToPath } = require('node:url');
 const { CoreHost, rootKey } = require('./scan-host');
 
-const APP_NAME = 'Recall';
-const APP_ID = 'com.akhan.recall';
+const APP_NAME = 'Iris';
+const APP_ID = 'com.akhan.iris';
+const OLD_APP_NAME = 'Recall'; // the name until 0.2.2: its data folder is carried over once
+const OLD_DATA_ITEMS = ['settings.json', 'settings.json.bak', 'Local State', 'verify-cache'];
 const IS_MAC = process.platform === 'darwin';
 const IS_WIN = process.platform === 'win32';
 
@@ -209,10 +211,10 @@ function resolveInProject(root, rel, { forWrite = false } = {}) {
     throw coded('NOT_FOUND', `${rel} can't be found. Scan again.`);
   }
   if (!isInside(realRoot, real)) {
-    throw coded('OUTSIDE_PROJECT', `${rel} leads to a place outside the project folder, so Recall won't open it.`);
+    throw coded('OUTSIDE_PROJECT', `${rel} leads to a place outside the project folder, so Iris won't open it.`);
   }
   if (forWrite && fs.lstatSync(abs).isSymbolicLink()) {
-    throw coded('LINKED_FILE', `${rel} is a link to another file. Recall only saves into real files.`);
+    throw coded('LINKED_FILE', `${rel} is a link to another file. Iris only saves into real files.`);
   }
   const stat = fs.statSync(real);
   if (!stat.isFile()) throw coded('NOT_A_FILE', `${rel} is not a file.`);
@@ -781,6 +783,35 @@ function writeJsonAtomic(file, value) {
 }
 
 /**
+ * Iris was called Recall until 0.2.2. On the first start under the new name, copies what the
+ * owner set up there into the new data folder: settings and recent projects, the saved key (and
+ * Chromium's "Local State", which holds the key that unlocks it on Windows), and Claude's check
+ * cache. Copies only; the old folder is left as it is. Does nothing once the new folder exists.
+ * @param {string} oldDir
+ * @param {string} newDir
+ * @returns {string[]} the names copied
+ */
+function carryOldData(oldDir, newDir) {
+  const copied = [];
+  try {
+    if (fs.existsSync(newDir) || !fs.statSync(oldDir, { throwIfNoEntry: false })?.isDirectory()) return copied;
+    fs.mkdirSync(newDir, { recursive: true });
+    for (const name of OLD_DATA_ITEMS) {
+      const from = path.join(oldDir, name);
+      const st = fs.lstatSync(from, { throwIfNoEntry: false });
+      if (!st || st.isSymbolicLink()) continue;
+      if (st.isDirectory()) fs.cpSync(from, path.join(newDir, name), { recursive: true, errorOnExist: false, verbatimSymlinks: true });
+      else if (st.isFile()) fs.copyFileSync(from, path.join(newDir, name));
+      else continue;
+      copied.push(name);
+    }
+  } catch (err) {
+    console.error(`[data] could not copy the old Recall data: ${err.message}`);
+  }
+  return copied;
+}
+
+/**
  * Reads a JSON file, falling back to its .bak copy.
  * @param {string} file
  * @returns {{ value: unknown, from: string|null }}
@@ -866,9 +897,10 @@ function start(options = {}) {
   const { app, BrowserWindow, ipcMain, dialog, safeStorage, session, Menu, screen, shell } = electron;
 
   // userData first: the single-instance lock and Chromium's profile live there.
-  // RECALL_DATA_DIR redirects it for development runs only (never in a packaged app).
-  const devDataDir = !app.isPackaged && process.env.RECALL_DATA_DIR ? path.resolve(process.env.RECALL_DATA_DIR) : null;
+  // IRIS_DATA_DIR redirects it for development runs only (never in a packaged app).
+  const devDataDir = !app.isPackaged && process.env.IRIS_DATA_DIR ? path.resolve(process.env.IRIS_DATA_DIR) : null;
   const userData = devDataDir || path.join(app.getPath('appData'), APP_NAME);
+  if (!devDataDir) carryOldData(path.join(app.getPath('appData'), OLD_APP_NAME), userData);
   app.setName(APP_NAME);
   app.setPath('userData', userData);
   app.enableSandbox();
@@ -950,7 +982,7 @@ function start(options = {}) {
     };
     if (settings.theme) out.theme = settings.theme;
     if (current.problem) out.keyProblem = current.problem;
-    else if (current.source === 'session') out.keyProblem = "This computer can't encrypt the key, so it is kept only until Recall closes.";
+    else if (current.source === 'session') out.keyProblem = "This computer can't encrypt the key, so it is kept only until Iris closes.";
     return out;
   }
 
@@ -1440,7 +1472,7 @@ module.exports = {
     cleanRelativePath, resolveInProject, isInside, readSourceLines, cleanSha, cleanLine, cleanCallIds,
     sourceKeyOf, buildSourceIndex, trustedEdits, checkScannedHash, refreshStats, verifyScope, mergeVerification,
     checkFingerprints, carryVerification, textFileHash,
-    sanitizeSettings, writeJsonAtomic, readJsonWithFallback, isAllowedRequest, isExternalLink, scrubSecret,
+    sanitizeSettings, writeJsonAtomic, readJsonWithFallback, carryOldData, OLD_DATA_ITEMS, isAllowedRequest, isExternalLink, scrubSecret,
     visibleBounds, normalizeInventoryPath, LIMITS, TITLE_BAR,
   },
 };

@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {
+      "file": "src/index.ts",
+      "line": 5,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[system|system]\nYou answer questions about {{env.PRODUCT}}. Keep answers under three sentences.\n---\n[user|messages[0].content]\nHow do I reset my password?"
+    }
+  ],
+  "issues": []
+}

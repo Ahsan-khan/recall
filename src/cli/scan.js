@@ -129,7 +129,7 @@ function plural(n, word) {
 function formatSummary(inventory) {
   const s = inventory.stats;
   const lines = [];
-  lines.push(`Recall scan of ${inventory.root}`);
+  lines.push(`Iris scan of ${inventory.root}`);
   const seconds = (inventory.durationMs / 1000).toFixed(1);
   const kinds = [`${s.complete} complete`, `${s.partial} partly built at runtime`, `${s.unresolved} unresolved`];
   const checks = s.verified || s.mismatch ? `, ${s.verified} verified, ${s.mismatch} need a look` : '';
@@ -198,7 +198,7 @@ async function runVerify(inventory, opts, io) {
     io.stderr.write('The second reader (src/core/verify.js) is not installed, so the prompts stay unchecked.\n');
     return;
   }
-  let cacheDir = path.resolve(opts.cacheDir || path.join(appDataDir(io.env), 'Recall', 'verify-cache'));
+  let cacheDir = path.resolve(opts.cacheDir || path.join(appDataDir(io.env), 'Iris', 'verify-cache'));
   if (landsInside(inventory.root, cacheDir)) {
     io.stderr.write('The cache folder is inside the scanned folder, so --verify runs without a cache.\n');
     cacheDir = undefined;
@@ -239,7 +239,7 @@ async function main(argv, io = {}) {
     return 2;
   }
   if (opts.out && landsInside(root, opts.out)) {
-    stderr.write(`Refusing to write ${path.resolve(opts.out)}: it is inside the scanned folder, and Recall never writes into a project. Choose a path outside ${root}.\n`);
+    stderr.write(`Refusing to write ${path.resolve(opts.out)}: it is inside the scanned folder, and Iris never writes into a project. Choose a path outside ${root}.\n`);
     return 2;
   }
   const progress = progressLine(stderr);

@@ -945,7 +945,7 @@ test('the sample’s SourceRefs are the ones the real core gives for the same co
     if (error) { t.skip('core/index.js could not scan the sample: ' + error.message); return; }
     const key = (s) => [s.source.file, s.type, s.source.start, s.source.end, s.source.literal ? s.source.literal.contentStart : '', s.source.literal ? s.source.literal.contentEnd : ''].join('|');
     const coreSegs = new Map(inv.calls.flatMap((c) => ui.segmentsOf(c).map((x) => [key(x.seg), x.seg])));
-    const coreFailed = new Set(inv.calls.filter((c) => ui.segmentsOf(c).some((x) => x.seg.type === 'dynamic' && /^Recall could not read this part/.test(x.seg.reason))).map((c) => `${c.file}:${c.line}`));
+    const coreFailed = new Set(inv.calls.filter((c) => ui.segmentsOf(c).some((x) => x.seg.type === 'dynamic' && /^Iris could not read this part/.test(x.seg.reason))).map((c) => `${c.file}:${c.line}`));
     let same = 0;
     for (const c of inventory.calls) {
       const core = inv.calls.find((x) => x.file === c.file && x.line === c.line && x.column === c.column);
@@ -1075,8 +1075,8 @@ test('after a save only the prompts main left unchecked are checked again', () =
 
 test('issue rows say what tells them apart; a copy of an issue is found in the list', () => {
   const msg = (m) => ui.issueDetail({ message: m });
-  assert.equal(msg('Mentions api.groq.com, but Recall found no request to it with a JSON body it can read.'), 'Mentions api.groq.com');
-  assert.equal(msg('Mentions openrouter.ai, but Recall found no request to it with a JSON body it can read.'), 'Mentions openrouter.ai');
+  assert.equal(msg('Mentions api.groq.com, but Iris found no request to it with a JSON body it can read.'), 'Mentions api.groq.com');
+  assert.equal(msg('Mentions openrouter.ai, but Iris found no request to it with a JSON body it can read.'), 'Mentions openrouter.ai');
   assert.equal(msg('CrewAI prompts in YAML/JSON config files come in a later version; this file was not read.'), 'CrewAI prompts in YAML/JSON config files come in a later version; this file was not read');
   assert.equal(msg(''), '');
   assert.equal(Array.from(msg('x'.repeat(200))).length, 90);

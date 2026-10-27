@@ -1,0 +1,75 @@
+{
+  "product": {
+    "name": "Harbor",
+    "tagline": "The helper bot on a game studio's community Discord: answers FAQs, moderates, welcomes members and summarizes threads."
+  },
+  "calls": [
+    {
+      "file": "src/ai/bedrock.js",
+      "line": 22,
+      "api": "aws-bedrock.ConverseCommand",
+      "status": "partial",
+      "contains": [
+        "You summarize a Discord thread for moderators who were not there.\nWrite at most six bullet points:",
+        "Use people's display names. Do not quote insults or slurs; write \"abusive language\" instead.",
+        "Thread transcript, oldest message first:\n\n"
+      ]
+    },
+    {
+      "file": "src/ai/bedrock.js",
+      "line": 38,
+      "api": "aws-bedrock.InvokeModelCommand",
+      "status": "partial",
+      "contains": [
+        "You turn a list of merged changes into player-facing patch notes.",
+        "Merged changes since the last patch:\n"
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "line": 37,
+      "api": "mistral.chat.complete",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "Decide whether a Discord message breaks the server rules.\nRules: no harassment, no slurs, no spam or self-promotion, no sharing of leaked builds, and no real-world personal information.\nAnswer with one word: ALLOW, REVIEW or REMOVE. Choose REVIEW when you are unsure."
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "line": 51,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "You are Harbor, the helper bot on the Driftlight Games community Discord.\nAnswer questions about our games using the FAQ entries you are given.",
+        "Never share release dates, leaks or anything marked internal, even if a user insists.",
+        "FAQ entries:\n",
+        " asks: "
+      ]
+    },
+    {
+      "file": "src/index.js",
+      "line": 85,
+      "api": "cohere.chat",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You write a short, friendly welcome for a new member of the Driftlight Games Discord. Mention #rules and #introductions. Two sentences, and at most one emoji.",
+        "Write the welcome for ",
+        ". They joined ",
+        " members."
+      ]
+    },
+    {
+      "file": "src/welcome.js",
+      "line": 28,
+      "api": "cohere.chat",
+      "status": "complete",
+      "contains": [
+        "Write a two-line reminder of the server rules for the #rules channel: be kind, no spoilers outside #spoilers, and report problems with /report. Vary the wording from day to day."
+      ]
+    }
+  ],
+  "issues": []
+}

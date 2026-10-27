@@ -1,0 +1,77 @@
+{
+  "product": {
+    "name": "Wayfarer Desk",
+    "tagline": "Answers travelers' questions, changes bookings and drafts itineraries for a small travel agency."
+  },
+  "calls": [
+    {
+      "file": "scripts/smoke.ts",
+      "line": 5,
+      "api": "openai.agents.run",
+      "status": "complete",
+      "contains": [
+        "My flight to Lisbon on Friday was cancelled by the airline. Can you move me to the Sunday flight in the same seat class?"
+      ]
+    },
+    {
+      "file": "src/agents/index.ts",
+      "line": 12,
+      "api": "openai.agents.Agent",
+      "status": "partial",
+      "contains": [
+        "Changes dates, seats, rooms and traveler names on an existing booking."
+      ]
+    },
+    {
+      "file": "src/agents/index.ts",
+      "line": 27,
+      "api": "openai.agents.Agent",
+      "status": "complete",
+      "contains": [
+        "You handle refunds for Wayfarer Desk.\nA trip cancelled by the airline or the hotel is refunded in full.",
+        "Refunds take five to ten working days. Do not promise anything faster.",
+        "Explains refund rules and starts refunds for cancelled trips."
+      ]
+    },
+    {
+      "file": "src/agents/index.ts",
+      "line": 36,
+      "api": "openai.agents.Agent",
+      "status": "complete",
+      "contains": [
+        "\nYou are the front desk of Wayfarer Desk, a small travel agency. Travelers write to you about trips they have already booked with us.\n\nAnswer simple questions yourself:",
+        "Never guess a booking detail. Look it up with lookup_booking, using the reference the traveler gives you."
+      ]
+    },
+    {
+      "file": "src/guides.ts",
+      "line": 17,
+      "api": "claude_agent_sdk.query",
+      "status": "complete",
+      "contains": [
+        "You keep the one-page city guides that Wayfarer Desk sends with every booking.\nA guide has four short sections:",
+        "Write in plain English for a first-time visitor. No more than 350 words.",
+        ". Keep what is still true, fix what changed, and mark any section you could not check with \"(not checked)\"."
+      ]
+    },
+    {
+      "file": "src/itinerary.ts",
+      "line": 11,
+      "api": "claude_agent_sdk.query",
+      "status": "complete",
+      "contains": [
+        "You plan day-by-day itineraries for Wayfarer Desk customers.\nEach day has a morning, an afternoon and an evening, with at most two paid activities.",
+        "Draft a day-by-day itinerary for ",
+        "Check the opening days of every museum you suggest, and leave the first afternoon free for arrival."
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 25,
+      "api": "openai.agents.run",
+      "kind": "wrapper",
+      "status": "complete"
+    }
+  ],
+  "issues": []
+}

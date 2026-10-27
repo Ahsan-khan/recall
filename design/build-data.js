@@ -11,7 +11,7 @@ const { scanProject } = require('../src/core/index.js');
 
 const SAMPLES = path.join(__dirname, '..', 'test', 'corpus', 'samples');
 const OUT = path.join(__dirname, 'shared', 'data.js');
-const DESK = 'C:/Users/Ahsan/Desktop/Recall samples';
+const DESK = 'C:/Users/Ahsan/Desktop/Iris samples';
 
 /**
  * Copies a folder tree, leaving out the top-level expected.json.

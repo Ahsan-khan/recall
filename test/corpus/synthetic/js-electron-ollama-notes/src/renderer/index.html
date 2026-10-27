@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Quillnest</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside id="note-list"></aside>
+    <main id="editor"></main>
+    <section id="chat">
+      <div id="chat-messages"></div>
+      <form id="chat-form">
+        <input id="chat-input" placeholder="Ask your notes" autocomplete="off" />
+        <button type="submit">Ask</button>
+      </form>
+    </section>
+    <script src="chat.js"></script>
+  </body>
+</html>

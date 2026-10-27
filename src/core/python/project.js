@@ -12,6 +12,19 @@ const { OffsetMap, bomLength } = require('./offsets');
 const { buildScopes } = require('./scopes');
 
 const MAX_TEXT_FILE = 2 * 1024 * 1024;
+const PROJECT_MARKERS = ['pyproject.toml', 'setup.cfg', 'setup.py'];
+// Top-level names of the AI packages the catalog reads: never taken from a project folder found
+// only through a sibling workspace member (a vendored copy must not hide the real SDK).
+const SDK_TOPS = (() => {
+  try {
+    const cat = require('../catalog');
+    const out = new Set();
+    for (const e of cat.python || []) for (const p of e.packages || []) out.add(String(p).split('.')[0]);
+    return out;
+  } catch {
+    return new Set();
+  }
+})();
 
 /** A project path with forward slashes and no leading "./". @param {string} rel */
 function normRel(rel) {
@@ -222,7 +235,35 @@ class PyProject {
       if (projectHits.length === 1) return projectHits[0];
       return { kind: 'ambiguous', options: [...results.keys()] };
     }
+    // A sibling workspace member (uv, Poetry or pip -e): libs/prompts/pyproject.toml makes
+    // libs/prompts/<pkg> (or its src/<pkg>) importable from every other member. Only a package or
+    // module file counts, and a name two members define is ambiguous.
+    if (parts.length && !SDK_TOPS.has(parts[0])) {
+      for (const r of this.workspaceRoots()) {
+        const found = this.findModuleAt(joinRel(r, ...parts));
+        if (found && found.kind === 'project') results.set(found.rel, found);
+      }
+      if (results.size === 1) return [...results.values()][0];
+      if (results.size > 1) return { kind: 'ambiguous', options: [...results.keys()] };
+    }
     return { kind: 'external', name: module };
+  }
+
+  /**
+   * Every folder of the project that holds pyproject.toml, setup.cfg or setup.py (a workspace
+   * member), with its src/ when it has one. Sorted, so the order is the same on every machine.
+   * @returns {string[]}
+   */
+  workspaceRoots() {
+    if (this.wsRoots) return this.wsRoots;
+    const out = [];
+    for (const d of [...this.dirSet].sort()) {
+      if (!PROJECT_MARKERS.some((m) => this.fileExists(d + '/' + m))) continue;
+      out.push(d);
+      if (this.dirSet.has(d + '/src')) out.push(d + '/src');
+    }
+    this.wsRoots = out;
+    return out;
   }
 
   /**
@@ -248,7 +289,7 @@ class PyProject {
       add(d);
     }
     for (let d = dir; d; d = posixDir(d)) {
-      if (!['pyproject.toml', 'setup.cfg', 'setup.py'].some((m) => this.fileExists(d + '/' + m))) continue;
+      if (!PROJECT_MARKERS.some((m) => this.fileExists(d + '/' + m))) continue;
       add(d);
       if (this.dirSet.has(d + '/src')) add(d + '/src');
     }

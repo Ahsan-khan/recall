@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * The Recall data model (SPEC.md section 2): the inventory typedefs, call ids,
+ * The Iris data model (SPEC.md section 2): the inventory typedefs, call ids,
  * renderPrompt(), names and placeholder labels, and the UTF-16 / UTF-8 offset helpers.
  * Plain Node (CommonJS), no Electron, no dependencies.
  *

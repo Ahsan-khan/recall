@@ -1,4 +1,4 @@
-/* Recall renderer: the workflow board's model (swimlanes), built from an inventory.
+/* Iris renderer: the workflow board's model (swimlanes), built from an inventory.
  *
  * Pure functions, no DOM. Home is a map: each workflow (inventory.flows) is a line of step
  * nodes in run order; below come Standalone (inventory.standalone), Other prompts (anything

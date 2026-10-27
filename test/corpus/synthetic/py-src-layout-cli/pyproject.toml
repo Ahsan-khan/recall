@@ -1,0 +1,25 @@
+[project]
+name = "briefly"
+version = "0.5.0"
+description = "Meeting notes to summaries, action items and follow-up emails."
+requires-python = ">=3.10"
+dependencies = [
+    "anthropic==0.42.0",
+    "click==8.1.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.4"]
+
+[project.scripts]
+briefly = "briefly.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

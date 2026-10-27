@@ -5,11 +5,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'recall-icon-')));
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'iris-icon-')));
 app.whenReady().then(() => {
-  const source = path.join(__dirname, '..', 'src', 'renderer', 'brand', 'recall.png');
+  const source = path.join(__dirname, '..', 'src', 'renderer', 'brand', 'iris.png');
   const icon = nativeImage.createFromPath(source);
-  if (icon.isEmpty()) throw new Error('The Recall logo could not be read.');
+  if (icon.isEmpty()) throw new Error('The Iris logo could not be read.');
   const out = path.join(__dirname, '..', 'build', 'icon.png');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, icon.resize({ width: 512, height: 512, quality: 'best' }).toPNG());

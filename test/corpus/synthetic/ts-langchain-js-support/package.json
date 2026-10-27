@@ -1,0 +1,26 @@
+{
+  "name": "brightdesk-support-bot",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@langchain/anthropic": "0.3.28",
+    "@langchain/core": "0.3.77",
+    "@langchain/langgraph": "0.4.9",
+    "@langchain/openai": "0.6.13",
+    "better-sqlite3": "12.4.1",
+    "express": "5.1.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "7.6.13",
+    "@types/express": "5.0.3",
+    "tsx": "4.20.5",
+    "typescript": "5.9.2"
+  }
+}

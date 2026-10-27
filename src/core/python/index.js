@@ -177,7 +177,7 @@ class PythonAnalyzer {
       try {
         this.analyzeFile(rel);
       } catch (err) {
-        this.issue(rel, 1, 'parse-error', 'Recall could not analyze this file (' + (err && err.message ? err.message : 'error') + ')');
+        this.issue(rel, 1, 'parse-error', 'Iris could not analyze this file (' + (err && err.message ? err.message : 'error') + ')');
       }
       done++;
     }
@@ -190,15 +190,17 @@ class PythonAnalyzer {
       try {
         calls.push(this.output(site));
       } catch (err) {
-        this.issue(site.mod.rel, site.mod.offsets.line(site.node.startIndex), 'unsupported', 'Recall could not read this AI call (' + (err && err.message ? err.message : 'error') + ')');
+        this.issue(site.mod.rel, site.mod.offsets.line(site.node.startIndex), 'unsupported', 'Iris could not read this AI call (' + (err && err.message ? err.message : 'error') + ')');
       }
     }
     calls.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || a.column - b.column));
     // the functions and their calls, for the workflow map (core/flows.js); a failure here never
     // costs the calls themselves
+    // With no AI call there is no workflow to find, and on a big project the call graph is the
+    // slowest part of the scan, so it is skipped.
     let functions = [];
     try {
-      functions = listFunctions(this.pp, this.ev, calls);
+      if (calls.length || !this.opts.skipIdleFunctions) functions = listFunctions(this.pp, this.ev, calls);
     } catch {
       functions = [];
     }
@@ -206,7 +208,7 @@ class PythonAnalyzer {
     try {
       templates = findTemplates(this, calls);
     } catch (err) {
-      this.issue('', 1, 'read-error', 'Recall could not finish reading source templates (' + (err.message || 'error') + '). AI calls are still listed.');
+      this.issue('', 1, 'read-error', 'Iris could not finish reading source templates (' + (err.message || 'error') + '). AI calls are still listed.');
     }
     return { calls, templates, issues: this.issues, filesAnalyzed: files.length, functions };
   }
@@ -214,7 +216,7 @@ class PythonAnalyzer {
   analyzeFile(rel) {
     const mod = this.pp.module(rel);
     if (!mod || mod.error) {
-      this.issue(rel, 1, 'read-error', 'Recall could not read this file: ' + (mod && mod.error ? mod.error : 'unknown error'));
+      this.issue(rel, 1, 'read-error', 'Iris could not read this file: ' + (mod && mod.error ? mod.error : 'unknown error'));
       return;
     }
     if (mod.hasError) {
@@ -303,8 +305,10 @@ class PythonAnalyzer {
   }
 
   matchCall(node, mod) {
-    const fnNode = node.childForFieldName('function');
+    let fnNode = node.childForFieldName('function');
     if (!fnNode) return;
+    // a generic class written with its type argument: `Agent[Guest](...)` builds an Agent
+    if (fnNode.type === 'subscript' && fnNode.childForFieldName('value')) fnNode = fnNode.childForFieldName('value');
     let found = this.candidatesFor(fnNode, mod);
     if (!found) return;
     if (!found.cands.length && !found.possible) {
@@ -318,7 +322,7 @@ class PythonAnalyzer {
     if (!cands.length) {
       if (possible) {
         this.issue(mod.rel, mod.offsets.line(node.startIndex), 'possible-call',
-          'This looks like ' + articleLabel(possible.entry) + ' (.' + possible.chain.join('.') + '), but the file does not import ' + (possible.entry.packages || []).join(' or ') + ', so Recall could not confirm it.');
+          'This looks like ' + articleLabel(possible.entry) + ' (.' + possible.chain.join('.') + '), but the file does not import ' + (possible.entry.packages || []).join(' or ') + ', so Iris could not confirm it.');
         return;
       }
       if (this.cat.http.length) this.matchHttp(node, mod, fnNode, found.names, found.receiverIsName);
@@ -338,7 +342,7 @@ class PythonAnalyzer {
       const pk = (best.entry.packages || []).join(' or ');
       unconfirmed = 'This looks like ' + articleLabel(best.entry) + ' (.' + best.chain.join('.') + '), but it has no prompt argument and '
         + (best.origin ? 'its client comes from ' + best.origin.split('.')[0] + ', not ' + pk : 'the file does not import ' + pk)
-        + ', so Recall could not confirm it.';
+        + ', so Iris could not confirm it.';
     }
     this.addSite(best.entry, node, mod, (ctx) => ({ kind: 'call', node, args, ctx }), best.origin, unconfirmed);
   }
@@ -367,13 +371,13 @@ class PythonAnalyzer {
     if (p.type === 'assignment' && p.childForFieldName('right') && p.childForFieldName('right').id === n.id) {
       const left = p.childForFieldName('left');
       if (left && this.aliasOnlyCalled(left, n, mod)) return;
-      this.issue(mod.rel, mod.offsets.line(p.startIndex), 'unresolved-call', 'This keeps ' + label + ' under another name and uses it in a way Recall cannot follow, so the prompt it is sent with is not read.');
+      this.issue(mod.rel, mod.offsets.line(p.startIndex), 'unresolved-call', 'This keeps ' + label + ' under another name and uses it in a way Iris cannot follow, so the prompt it is sent with is not read.');
       return;
     }
     const call = enclosingArgumentCall(n);
     const at = call || n;
     const where = call ? ' to ' + shortText(call.childForFieldName('function').text) + '()' : '';
-    this.issue(mod.rel, mod.offsets.line(at.startIndex), 'unresolved-call', 'This hands ' + label + where + ' instead of calling it, so it is called where Recall cannot follow and the prompt it is sent with is not read.');
+    this.issue(mod.rel, mod.offsets.line(at.startIndex), 'unresolved-call', 'This hands ' + label + where + ' instead of calling it, so it is called where Iris cannot follow and the prompt it is sent with is not read.');
   }
 
   /**
@@ -581,7 +585,7 @@ class PythonAnalyzer {
       const host = [...this.cat.hosts].find((h) => text.includes(h));
       if (host) {
         this.issue(mod.rel, mod.offsets.line(node.startIndex), 'possible-call',
-          'This sends a request to ' + host + ' with ' + fnNode.text + '(), a client Recall does not read yet.');
+          'This sends a request to ' + host + ' with ' + fnNode.text + '(), a client Iris does not read yet.');
         return;
       }
     }
@@ -610,15 +614,23 @@ class PythonAnalyzer {
       return { unknown: 'the request body is built at runtime', node: v.node };
     }
     if (args.kwSplats.length) return { unknown: 'the request body may be passed through **' + args.kwSplats[0].text, node: args.kwSplats[0] };
-    return { unknown: 'the request has no JSON body Recall can read', node };
+    return { unknown: 'the request has no JSON body Iris can read', node };
   }
 
-  /** X for json.dumps(X) or json.dumps(X).encode(...). */
+  /**
+   * X for json.dumps(X) or json.dumps(X).encode(...), also through a local name assigned once
+   * before the call (`body = json.dumps(X).encode()`, then `data=body`).
+   */
   jsonDumpsArg(node, ctx) {
     let n = node;
-    if (n && n.type === 'call') {
-      const fn = n.childForFieldName('function');
-      if (fn && fn.type === 'attribute' && fn.childForFieldName('attribute').text === 'encode') n = fn.childForFieldName('object');
+    for (let step = 0; step < 4 && n; step++) {
+      if (n.type === 'identifier') { n = this.ev.assignedNode(n); continue; }
+      if (n.type === 'parenthesized_expression' && n.namedChildCount === 1) { n = n.namedChildren[0]; continue; }
+      if (n.type === 'call') {
+        const fn = n.childForFieldName('function');
+        if (fn && fn.type === 'attribute' && fn.childForFieldName('attribute').text === 'encode') { n = fn.childForFieldName('object'); continue; }
+      }
+      break;
     }
     if (!n || n.type !== 'call') return null;
     const callee = this.ev.expr(n.childForFieldName('function'), ctx);
@@ -686,12 +698,12 @@ class PythonAnalyzer {
         parts.push(...got);
       } catch (err) {
         slotPresent = true;
-        parts.push({ slot: String(slot.arg), role: slot.role || '*', val: this.reader.dynVal(node, 'Recall could not read this part (' + (err && err.message ? err.message : 'error') + ')') });
+        parts.push({ slot: String(slot.arg), role: slot.role || '*', val: this.reader.dynVal(node, 'Iris could not read this part (' + (err && err.message ? err.message : 'error') + ')') });
       }
     }
     parts.push(...this.decoratedPrompts(entry, node));
     const model = this.reader.modelValue(root, entry.modelArg);
-    return { entry, node, mod, makeRoot, parts, model, via: [], slotPresent };
+    return { entry, node, mod, makeRoot, parts: oneUnknownPart(parts), model, via: [], slotPresent };
   }
 
   /** dynamicDecorators (Pydantic AI): @<agent>.<name> functions add a dynamic part to that agent. */
@@ -802,7 +814,7 @@ class PythonAnalyzer {
       this.untracedSeen.add(key);
       const recv = u.receiver ? shortText(u.receiver.text) : 'the receiver';
       this.issue(u.mod.rel, line, 'possible-call', `This may call ${F.qualname || F.name} (${where}), which sends an AI prompt made from what is passed here, `
-        + `but Recall can't tell what \`${recv}\` is. The prompt is listed at ${listed} with these values as placeholders.`);
+        + `but Iris can't tell what \`${recv}\` is. The prompt is listed at ${listed} with these values as placeholders.`);
     }
   }
 
@@ -1056,6 +1068,27 @@ async function analyzePython(project, catalog, opts = {}) {
   } finally {
     analyzer.pp.release();
   }
+}
+
+/**
+ * When every part of a call comes from one value the scanner can't read (a request body built at
+ * runtime gives body.system, body.messages, body.prompt...), shows it once, as the shared slot,
+ * instead of once per slot the API could take from it.
+ * @param {object[]} parts
+ * @returns {object[]}
+ */
+function oneUnknownPart(parts) {
+  const strip = (p) => { const { unknownAt, unknownWhy, ...rest } = p; return rest; };
+  if (parts.length < 2 || !parts.every((p) => p.unknownAt)) return parts.map(strip);
+  const first = parts[0];
+  const same = parts.every((p) => p.unknownAt.startIndex === first.unknownAt.startIndex && p.unknownAt.endIndex === first.unknownAt.endIndex
+    && p.unknownWhy === first.unknownWhy);
+  if (!same) return parts.map(strip);
+  const labels = parts.map((p) => String(p.slot).split('.'));
+  const common = [];
+  for (let i = 0; labels.every((l) => i < l.length - 1 && l[i] === labels[0][i]); i++) common.push(labels[0][i]);
+  if (!common.length) return parts.map(strip);
+  return [{ ...strip(first), slot: common.join('.'), role: '*' }];
 }
 
 module.exports = {

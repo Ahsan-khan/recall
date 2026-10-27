@@ -965,8 +965,126 @@ async function openProject(root, options = {}) {
     if (r.skip) skipped.push(r.skip);
     if (r.error) readErrors.push(r.error);
   }
+  promoteImporters(records, options.catalog || defaultCatalog);
   const project = makeProject(absRoot, records);
   return { project, records, skipped, readErrors, allPaths: listing.all, source: listing.source };
+}
+
+/**
+ * The one-word method names in a catalog language's method chains (run_sync, invoke, generate...):
+ * on their own they are too common to mark a file as AI code.
+ * @param {object} catalog
+ * @param {'python'|'javascript'} key
+ * @returns {string[]}
+ */
+function oneWordMethods(catalog, key) {
+  const out = new Set();
+  for (const e of catalog[key] || []) {
+    for (const m of [e.match, ...(e.alsoMatch || [])]) if (m && m.methodChain && m.methodChain.length === 1) out.add(m.methodChain[0]);
+  }
+  return [...out].sort(compareStrings);
+}
+
+/**
+ * The project modules a source file imports, as keys: Python dotted names (absolute, or resolved
+ * from a relative import to a path), JS paths without extension (relative imports resolved, other
+ * specifiers as written, minus an alias prefix such as '@/' or '~/').
+ * @param {object} record
+ * @returns {{dotted: string[], paths: string[]}}
+ */
+function importKeys(record) {
+  const dotted = [];
+  const paths = [];
+  const dir = path.posix.dirname(record.path);
+  if (record.language === 'python') {
+    const re = /^[ \t]*from[ \t]+(\.*)([\w.]*)[ \t]+import[ \t]+\(?([^\n#]*)|^[ \t]*import[ \t]+([^\n#;]+)/gm;
+    let m;
+    while ((m = re.exec(record.text))) {
+      if (m[4] !== undefined) {
+        for (const part of m[4].split(',')) { const name = part.trim().split(/\s+/)[0]; if (name) dotted.push(name); }
+        continue;
+      }
+      const names = m[3].split(',').map((s) => s.trim().split(/\s+/)[0]).filter((s) => /^\w+$/.test(s));
+      if (m[1]) {
+        let base = dir === '.' ? [] : dir.split('/');
+        base = base.slice(0, Math.max(0, base.length - (m[1].length - 1)));
+        const mod = [...base, ...(m[2] ? m[2].split('.') : [])].join('/');
+        if (mod) paths.push(mod);
+        for (const n of names) paths.push(mod ? `${mod}/${n}` : n);
+      } else if (m[2]) {
+        dotted.push(m[2]);
+        for (const n of names) dotted.push(`${m[2]}.${n}`);
+      }
+    }
+  } else {
+    const re = /(?:\bfrom|\brequire[ \t]*\(|\bimport[ \t]*\(|\bimport)[ \t]*['"`]([^'"`\n]+)['"`]/g;
+    let m;
+    while ((m = re.exec(record.text))) {
+      const spec = m[1];
+      if (spec.startsWith('.')) paths.push(path.posix.normalize(path.posix.join(dir, spec)));
+      else paths.push(spec.replace(/^(?:@|~|#)\//, ''));
+    }
+  }
+  return { dotted, paths };
+}
+
+/**
+ * A file whose only AI code is a one-word method on an object imported from AI code
+ * (`digest_agent.run_sync(...)` with `digest_agent` made in agents.py, `agent.generate(...)`)
+ * shows no sign of AI on its own, so the prefilter would leave it unread. This marks such files as
+ * candidates: those that import (directly, or through files that only pass names on) from a
+ * candidate file, and call one of the catalog's one-word methods. The analyzers then decide, by
+ * the usual rules, whether a call there sends a prompt.
+ * @param {Map<string, object>} records
+ * @param {object} catalog
+ */
+function promoteImporters(records, catalog) {
+  const all = [...records.values()];
+  if (!all.some((r) => r.candidate)) return;
+  const methodRe = {};
+  for (const key of ['python', 'javascript']) {
+    const words = oneWordMethods(catalog, key);
+    methodRe[key] = words.length ? new RegExp(`\\.\\s*(?:${words.map(escapeRe).join('|')})\\s*\\(`) : null;
+  }
+  const stem = (r) => (r.language === 'python'
+    ? r.path.replace(/\.pyi?$/i, '').replace(/\/__init__$/, '')
+    : r.path.replace(/\.[cm]?[jt]sx?$/i, '').replace(/\/index$/, ''));
+  const related = new Set(all.filter((r) => r.candidate));
+  const keysOf = new Map(all.map((r) => [r, importKeys(r)]));
+  const pyDotted = new Set();
+  const pathKeys = new Set();
+  const addKeys = (r) => {
+    const s = stem(r);
+    pathKeys.add(s);
+    if (r.language === 'python') {
+      const parts = s.split('/');
+      for (let i = 0; i < parts.length; i++) pyDotted.add(parts.slice(i).join('.'));
+    }
+  };
+  related.forEach(addKeys);
+  const importsRelated = (r) => {
+    const { dotted, paths } = keysOf.get(r);
+    if (dotted.some((d) => pyDotted.has(d))) return true;
+    for (const p of paths) {
+      if (pathKeys.has(p)) return true;
+      if (r.language !== 'python' && !p.startsWith('.')) {
+        for (const k of pathKeys) if (k.endsWith('/' + p)) return true;
+      }
+    }
+    return false;
+  };
+  for (let round = 0; round < 6; round++) {
+    let grew = false;
+    for (const r of all) {
+      if (related.has(r) || !importsRelated(r)) continue;
+      related.add(r);
+      addKeys(r);
+      grew = true;
+      const re = methodRe[r.language === 'python' ? 'python' : 'javascript'];
+      if (!r.candidate && re && re.test(r.text)) r.candidate = true;
+    }
+    if (!grew) break;
+  }
 }
 
 /**

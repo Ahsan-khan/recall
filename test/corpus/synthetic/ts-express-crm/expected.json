@@ -1,0 +1,78 @@
+{
+  "product": {
+    "name": "Fernway CRM API",
+    "tagline": "An Express CRM API for B2B agencies that drafts follow-up emails, scores leads, writes call notes and streams an in-app assistant with the OpenAI SDK."
+  },
+  "calls": [
+    {
+      "file": "src/routes.ts",
+      "line": 29,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[system|messages[0].content]\nYou write follow-up emails for account managers at Fernway, a CRM used by small B2B agencies.",
+        "Keep the email under 150 words, with a subject line on the first line in the form \"Subject: ...\".\nNever promise discounts, deadlines or features that are not in the notes you are given.",
+        "[user|messages[1].content]\nContact: "
+      ]
+    },
+    {
+      "file": "src/routes.ts",
+      "line": 39,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[system|messages[0].content]\nYou write follow-up emails for account managers at Fernway, a CRM used by small B2B agencies.",
+        "End with one clear next step, such as a call time or a document to review.",
+        "\nGoal of this email: remind them that their annual plan renews next month and offer a short call to review their seats\n\nRecent activity:\n"
+      ]
+    },
+    {
+      "file": "src/routes.ts",
+      "line": 52,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[system|messages[0].content]\nYou score inbound leads for Fernway's sales team.",
+        "Give two to four short reasons, each tied to a field in the record. Do not guess missing fields.",
+        "[user|messages[1].content]\nScore this lead. It came in through: "
+      ]
+    },
+    {
+      "file": "src/routes.ts",
+      "line": 65,
+      "api": "openai.responses.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[instructions|instructions]\nYou turn sales call transcripts into CRM notes.",
+        "Use the names that appear in the transcript. If the transcript is cut off or unclear, say so at the top of the notes.",
+        "[user|input]\nCall with "
+      ]
+    },
+    {
+      "file": "src/routes.ts",
+      "line": 75,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[system|messages[0].content]\nYou are Fernway Assist, a helper inside the Fernway CRM. You answer questions about the user's contacts, deals and pipeline using the records provided in the conversation. If the records do not contain the answer, say what is missing instead of guessing. Format lists as short bullet points.",
+        "[system|messages[1].content]\nPipeline records (name | stage | amount | close date):\n"
+      ]
+    },
+    {
+      "file": "src/services/assistant.ts",
+      "line": 35,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "contains": [
+        "[system|messages[0].content]\nYou write the weekly pipeline digest that Fernway emails to agency owners every Monday.",
+        "Use only the deal records you are given. Amounts are in the agency's currency; do not convert them."
+      ]
+    }
+  ],
+  "issues": []
+}

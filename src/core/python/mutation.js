@@ -48,7 +48,7 @@ const COPY_EXTERNALS = new Set(['copy.copy']);
 const PASS_THROUGH = new Set(['parenthesized_expression', 'boolean_operator', 'conditional_expression']);
 const CONTAINER_LITERALS = new Set(['list', 'tuple', 'set', 'dictionary', 'pair', 'expression_list']);
 const MAX_ALIAS_DEPTH = 4;
-const CANNOT_FOLLOW = 'used in a way Recall cannot follow';
+const CANNOT_FOLLOW = 'used in a way Iris cannot follow';
 
 /** The mode of z relative to x, when y has mode m1 relative to x and z has mode m2 relative to y. */
 function compose(m1, m2) {
@@ -316,7 +316,7 @@ class MutationAnalyzer {
     const { call, position, keyword, splat } = argumentPlace(cur);
     if (!call) return { kind: 'escape', reason: CANNOT_FOLLOW };
     const fn = call.childForFieldName('function');
-    if (!fn) return { kind: 'escape', reason: 'passed to code Recall cannot follow' };
+    if (!fn) return { kind: 'escape', reason: 'passed to code Iris cannot follow' };
     if (fn.type === 'attribute') {
       const method = fn.childForFieldName('attribute').text;
       if (LOG_METHODS.has(method)) return { kind: 'read' };
@@ -637,33 +637,30 @@ class MutationAnalyzer {
     for (const rel of [...files].sort()) {
       const mod = this.ev.pp.module(rel);
       if (!mod || mod.error) continue;
-      const stack = [mod.root];
-      while (stack.length) {
-        const n = stack.pop();
-        if (n.type === 'attribute') {
-          const attr = n.childForFieldName('attribute').text;
+      // Only these nodes can answer, in the order a walk of the whole tree meets them.
+      for (const site of attributeSites(mod, name)) {
+        const n = site.node;
+        if (site.kind === 'attr') {
           const obj = n.childForFieldName('object');
-          if (attr === name && !sameNode(n, except) && isAssignTarget(n) && isRelated(obj)) {
+          if (!sameNode(n, except) && isAssignTarget(n) && isRelated(obj)) {
             return 'assigned in more than one place (' + rel + ', line ' + (mod.offsets.line(n.startIndex)) + ')';
           }
-          if (attr === '__dict__' && isRelated(obj)) {
+        } else if (site.kind === 'dict') {
+          if (isRelated(n.childForFieldName('object'))) {
             const c = this.classify(n, 1);
             if (c.kind !== 'read') return 'may be changed through __dict__ (' + rel + ')';
           }
-        } else if (n.type === 'call') {
+        } else {
           const fn = n.childForFieldName('function');
-          if (fn && fn.type === 'identifier' && (fn.text === 'setattr' || fn.text === 'delattr')) {
-            const callee = this.ev.expr(fn, this.ev.rootCtx());
-            const args = callArgs(n);
-            if (callee.k === 'ext' && callee.builtin && args.length >= 2 && args[0].type !== 'keyword_argument') {
-              const key = this.ev.plainText(this.ev.expr(args[1], this.ev.rootCtx()));
-              if ((key === null || key === name) && isRelated(args[0])) {
-                return 'may be set with ' + fn.text + '() (' + rel + ', line ' + mod.offsets.line(n.startIndex) + ')';
-              }
+          const callee = this.ev.expr(fn, this.ev.rootCtx());
+          const args = callArgs(n);
+          if (callee.k === 'ext' && callee.builtin && args.length >= 2 && args[0].type !== 'keyword_argument') {
+            const key = this.ev.plainText(this.ev.expr(args[1], this.ev.rootCtx()));
+            if ((key === null || key === name) && isRelated(args[0])) {
+              return 'may be set with ' + fn.text + '() (' + rel + ', line ' + mod.offsets.line(n.startIndex) + ')';
             }
           }
         }
-        for (const c of n.namedChildren) stack.push(c);
       }
     }
     return null;
@@ -697,6 +694,48 @@ class MutationAnalyzer {
 }
 
 /** True when an attribute node is (part of) the target of an assignment, `+=`, `del` or `for`. */
+// Per parsed module: the nodes attributeAssignments() looks at, found by one walk of the tree
+// instead of a walk per name (reading tree-sitter nodes is slow, and big projects ask for
+// thousands of names).
+const SITE_CACHE = new WeakMap();
+const KIND_ORDER = { attr: 0, dict: 1, call: 2 };
+
+/**
+ * The attribute nodes named `name`, the `__dict__` attributes and the setattr()/delattr() calls of
+ * a module, in the order a depth-first walk with a stack meets them (the order the checks run in).
+ * @param {object} mod
+ * @param {string} name
+ * @returns {Array<{kind: 'attr'|'dict'|'call', node: object, at: number}>}
+ */
+function attributeSites(mod, name) {
+  let idx = SITE_CACHE.get(mod);
+  if (!idx) {
+    idx = { byName: new Map(), dicts: [], calls: [] };
+    const stack = [mod.root];
+    let at = 0;
+    while (stack.length) {
+      const n = stack.pop();
+      const type = n.type;
+      if (type === 'attribute') {
+        const attr = n.childForFieldName('attribute').text;
+        let list = idx.byName.get(attr);
+        if (!list) idx.byName.set(attr, (list = []));
+        list.push({ kind: 'attr', node: n, at });
+        if (attr === '__dict__') idx.dicts.push({ kind: 'dict', node: n, at });
+      } else if (type === 'call') {
+        const fn = n.childForFieldName('function');
+        if (fn && fn.type === 'identifier' && (fn.text === 'setattr' || fn.text === 'delattr')) idx.calls.push({ kind: 'call', node: n, at });
+      }
+      at++;
+      for (const c of n.namedChildren) stack.push(c);
+    }
+    SITE_CACHE.set(mod, idx);
+  }
+  const named = idx.byName.get(name) || [];
+  if (!idx.dicts.length && !idx.calls.length) return named;
+  return [...named, ...idx.dicts, ...idx.calls].sort((a, b) => a.at - b.at || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
+}
+
 function isAssignTarget(n) {
   let cur = n;
   for (;;) {

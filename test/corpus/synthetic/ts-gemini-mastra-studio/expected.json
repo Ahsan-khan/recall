@@ -1,0 +1,110 @@
+{
+  "product": {
+    "name": "Reelwright",
+    "tagline": "Plans short video shoots: shot lists, script notes, locations and captions."
+  },
+  "calls": [
+    {
+      "file": "src/features/script-chat.ts",
+      "line": 21,
+      "api": "google.genai.chats.create",
+      "status": "complete",
+      "contains": [
+        "You are a script doctor for short branded videos, from fifteen seconds to three minutes long.\nYou read a draft script and help the writer make it shorter, clearer and easier to film.\n\nWork scene by scene.",
+        "Never invent product claims. If a line makes a claim the brief does not support, say so."
+      ]
+    },
+    {
+      "file": "src/features/script-chat.ts",
+      "line": 26,
+      "api": "google.genai.chats.sendMessage",
+      "status": "complete",
+      "contains": [
+        "Before you read the draft, list the three questions you will ask of every scene. One line each."
+      ]
+    },
+    {
+      "file": "src/features/shotlist.ts",
+      "line": 55,
+      "api": "google.genai.models.generateContent",
+      "status": "partial",
+      "contains": [
+        "You write the one-line safety reminder printed at the top of a call sheet. Be concrete and calm. Never write more than twenty-five words.",
+        "Write today's reminder for a crew filming outdoors. Conditions on set: "
+      ]
+    },
+    {
+      "file": "src/mastra/agents.ts",
+      "line": 20,
+      "api": "mastra.Agent",
+      "status": "complete",
+      "contains": [
+        "You are a location scout for a small video production company.\nGiven a scene and a city, suggest places where the crew could film it this month.",
+        "If the scene needs something rare, such as snow or an empty stadium, say plainly that it may not be possible.",
+        "Suggests filming locations for a scene and what each one needs."
+      ]
+    },
+    {
+      "file": "src/mastra/agents.ts",
+      "line": 38,
+      "api": "mastra.Agent",
+      "status": "complete",
+      "contains": [
+        "You write the caption that goes under a short video clip on social media.\nOne or two sentences, under 180 characters, that make someone want to watch with the sound on.\nUse only what the transcript and the title give you.\n\nHouse style for every caption:\n- Sentence case. At most two hashtags, and only at the end."
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 27,
+      "api": "google.genai.models.generateContent",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You are the first assistant director on a small video crew. You turn a creative brief into a shot list the crew can follow on the day.",
+        "add a shot with the subject \"QUESTION\" that asks for it.",
+        " seconds\nAudience: "
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 33,
+      "api": "google.genai.models.generateContent",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You review shot lists the evening before a shoot.\nPoint out missing coverage first: an establishing shot, cutaways for the edit, and a clean final shot.",
+        "Here is the shot list for tomorrow. Review it before we lock it, and keep the review under two hundred words."
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 38,
+      "api": "google.genai.chats.sendMessage",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "Here is the draft. Mark each scene KEEP, CUT or FIX, then give one sentence on why.\n\n"
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 44,
+      "api": "mastra.Agent.generate",
+      "status": "complete",
+      "contains": [
+        "Suggest three places where we could film this scene, with one line on each."
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 52,
+      "api": "mastra.Agent.generate",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "Write the caption now. Reply with the caption only."
+      ]
+    }
+  ],
+  "issues": []
+}

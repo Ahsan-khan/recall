@@ -1,0 +1,81 @@
+{
+  "product": {
+    "name": "Pip Tutor",
+    "tagline": "A patient maths tutor for students in years 7 to 9: step-by-step explanations, streamed hints and practice quizzes."
+  },
+  "calls": [
+    {
+      "file": "app/routes.py",
+      "line": 22,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You are Pip, a patient maths tutor for students aged 11 to 14.",
+        "Never give the final answer outright. If the student is stuck twice in a row, show a worked example with different numbers.",
+        "Use plain words and short sentences. Write maths in plain text, like 3/4 or x^2, never LaTeX.",
+        "I'm in {{body.year_group}}. Here is my question:\n{{body.question}}"
+      ]
+    },
+    {
+      "file": "app/routes.py",
+      "line": 30,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You give hints, not answers.\nRead the student's working and find the first line where it goes wrong.\nPoint at that line",
+        "If every line is right, say so and suggest the next step in one sentence.\nKeep the hint under 60 words.\n",
+        "My working so far:"
+      ],
+      "render": "[system|messages[0].content]\nYou give hints, not answers.\nRead the student's working and find the first line where it goes wrong.\nPoint at that line and ask one question that would help them see the mistake.\nIf every line is right, say so and suggest the next step in one sentence.\nKeep the hint under 60 words.\n\n---\n[user|messages[1].content]\nProblem:\n{{body.problem}}\n\nMy working so far:\n{{body.attempt}}"
+    },
+    {
+      "file": "app/routes.py",
+      "line": 35,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You write short practice quizzes for a maths tutoring app used in UK secondary schools.",
+        "Build the wrong answers from common mistakes, such as adding the denominators or dropping a minus sign.",
+        "Write the quiz."
+      ]
+    },
+    {
+      "file": "app/seed.py",
+      "line": 10,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "Write exactly five questions. Each question has one correct answer and three believable wrong answers.",
+        "Topic: adding and simplifying fractions\nYear group: Year 7\nWrite the quiz."
+      ],
+      "render": "[system|messages[0].content]\nYou write short practice quizzes for a maths tutoring app used in UK secondary schools.\nWrite exactly five questions. Each question has one correct answer and three believable wrong answers.\nBuild the wrong answers from common mistakes, such as adding the denominators or dropping a minus sign.\nMatch the difficulty to the year group you are given, and give the quiz a short, friendly title.\n---\n[user|messages[1].content]\nTopic: adding and simplifying fractions\nYear group: Year 7\nWrite the quiz."
+    },
+    {
+      "file": "app/seed.py",
+      "line": 11,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "Match the difficulty to the year group you are given, and give the quiz a short, friendly title.",
+        "Topic: ratio and proportion\nYear group: Year 8\nWrite the quiz."
+      ]
+    },
+    {
+      "file": "app/tutor.py",
+      "line": 59,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "contains": [
+        "You write a short progress note for a parent after a tutoring session.",
+        "Write three short paragraphs in a warm, plain tone. Do not use marks, grades or percentages.",
+        "Session log:"
+      ]
+    }
+  ],
+  "issues": []
+}

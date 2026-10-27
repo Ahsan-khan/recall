@@ -1,0 +1,5 @@
+litellm==1.61.6
+ollama==0.4.7
+fastapi==0.115.6
+pydantic==2.10.4
+uvicorn==0.34.0

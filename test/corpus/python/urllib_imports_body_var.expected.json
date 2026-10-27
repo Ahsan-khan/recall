@@ -1,0 +1,17 @@
+{
+  "calls": [
+    {
+      "line": 16,
+      "api": "openai.http",
+      "status": "complete",
+      "render": "[prompt|body.prompt]\nA bold orange fox, flat vector, no text."
+    },
+    {
+      "line": 29,
+      "api": "openai.http",
+      "status": "complete",
+      "render": "[system|body.messages[0].content]\nSummarize in two sentences.\n---\n[user|body.messages[1].content]\n{{text}}"
+    }
+  ],
+  "issues": []
+}

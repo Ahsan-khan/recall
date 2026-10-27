@@ -354,7 +354,7 @@ test('a transform whose result depends on runtime values is dynamic', async () =
 
 test('a template over an f-string: braces after an unknown value are refused, a known value is fine', async () => {
   const out = await scan('from tmpl import Template\nLANG = "Spanish"\ndef f(lang):\n    return Template(f"In {lang}: {{q}}")\nTemplate(f"In {LANG}: {{q}}")\n');
-  assert.deepEqual(renders(out), ['[template|arg0]\n⟦a template Recall cannot read (the braces after a value filled in at runtime would be read differently if that value held a brace): f"In {lang}: {{q}}"⟧', '[template|arg0]\nIn {{LANG}}: {{q}}']);
+  assert.deepEqual(renders(out), ['[template|arg0]\n⟦a template Iris cannot read (the braces after a value filled in at runtime would be read differently if that value held a brace): f"In {lang}: {{q}}"⟧', '[template|arg0]\nIn {{LANG}}: {{q}}']);
 });
 
 test('bytes, t-strings and unknown \\N{} names are never shown as text', async () => {
@@ -613,7 +613,7 @@ test('imports: relative, absolute, package __init__, src layout, star imports an
 
 test('imports: an external module or a missing project module is dynamic, with the reason', async () => {
   const out = await scan(ACME + 'from somepkg import PROMPT\nfrom .missing import OTHER\nclient.chat.create(system=PROMPT + OTHER)\n');
-  assert.equal(renders(out)[0], '[system|system]\n⟦comes from the somepkg package: PROMPT⟧⟦imported from a module Recall could not find (.missing): OTHER⟧');
+  assert.equal(renders(out)[0], '[system|system]\n⟦comes from the somepkg package: PROMPT⟧⟦imported from a module Iris could not find (.missing): OTHER⟧');
 });
 
 test('imports: a module name that two folders could supply is ambiguous, so dynamic', async () => {
@@ -638,7 +638,7 @@ test('text files: open().read(), Path.read_text() and os.path joins on __file__'
     'prompts/a.txt': 'Line 1\r\nLine 2\n',
     'prompts/b.md': '# B\n',
   });
-  assert.equal(renders(out)[0], "[system|system]\nLine 1\nLine 2\n\n---\n[user|messages[0].content]\n# B\n\n---\n[user|messages[1].content]\n⟦read as bytes, not text: open(\"prompts/a.txt\", \"rb\").read()⟧\n---\n[user|messages[2].content]\n⟦read from a file Recall can't locate: open(\"prompts/missing.txt\").read()⟧");
+  assert.equal(renders(out)[0], "[system|system]\nLine 1\nLine 2\n\n---\n[user|messages[0].content]\n# B\n\n---\n[user|messages[1].content]\n⟦read as bytes, not text: open(\"prompts/a.txt\", \"rb\").read()⟧\n---\n[user|messages[2].content]\n⟦read from a file Iris can't locate: open(\"prompts/missing.txt\").read()⟧");
   const seg = out.calls[0].prompt.parts[0].segments[0];
   assert.deepEqual([seg.source.file, seg.source.literal.kind, seg.source.literal.newline, seg.editable], ['prompts/a.txt', 'file', '\r\n', true]);
 });

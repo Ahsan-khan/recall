@@ -1,4 +1,4 @@
-# Recall — build spec (v0.1)
+# Iris — build spec (v0.1)
 
 This is the contract every module and agent builds against. If you must deviate, write the deviation and the reason in `recall/NOTES.md` (create it if missing) and report it.
 
@@ -22,7 +22,7 @@ A desktop app (Electron, Windows first; macOS later from the same code) that:
   - It never runs the user's code.
   - The only writes to the project are the user's explicit Save, into the existing source file. If an edit targets a prompt read from a text file the code loads (section 5), that file is overwritten too.
 - **Standalone.** (Formerly "Recaller Code". It shares no data or settings with the Recaller app, and depends on nothing outside this repository.)
-  - Its own app id `com.akhan.recall`, product name "Recall", and data folder `%APPDATA%\Recall` (Electron `userData` pinned to `path.join(app.getPath('appData'), 'Recall')`).
+  - Its own app id `com.akhan.iris`, product name "Iris", and data folder `%APPDATA%\Iris` (Electron `userData` pinned to `path.join(app.getPath('appData'), 'Iris')`).
   - It never reads or writes any other app's data folder.
 - **Prompts built at runtime are marked, never guessed.** Capturing them from a test run comes in a later version, so leave room for it in the data model.
 
@@ -30,7 +30,7 @@ A desktop app (Electron, Windows first; macOS later from the same code) that:
 
 ```
 recall/
-  package.json          name "recall", productName "Recall", private, main "src/main/main.js"
+  package.json          name "recall", productName "Iris", private, main "src/main/main.js"
   SPEC.md  NOTES.md  README.md
   scripts/run-electron.js   launches Electron with ELECTRON_RUN_AS_NODE removed (adapted from the Recaller app's launcher)
   src/
@@ -323,7 +323,7 @@ Each analyzer turns every call site into a CallSite. For each slot, it evaluates
 - **Text files the code reads:**
   - `open('x.txt').read()`, `Path('x.md').read_text()`, `pathlib` joins of literals relative to `__file__`, `fs.readFileSync(path.join(__dirname, 'x.md'), 'utf8')`, and Vite `import x from './x.md?raw'`.
   - When the path resolves to an existing file inside the project: one text segment of the whole file (`literal.kind: 'file'`).
-  - Otherwise → dynamic ("read from a file Recall can't locate").
+  - Otherwise → dynamic ("read from a file Iris can't locate").
 - **Everything else** (conditionals, comprehensions, loops, `os.environ`, network, unknown calls) → dynamic, with a short plain reason.
 - **Message lists:**
   - A list/array literal → one part per item, in order.
@@ -430,7 +430,7 @@ There are no git operations and no new files.
 
 ### Main process (`src/main/`)
 
-- **Window:** the Recaller app's look (hidden title bar with an overlay on Windows). Single-instance lock. `userData` = `%APPDATA%\Recall`.
+- **Window:** the Recaller app's look (hidden title bar with an overlay on Windows). Single-instance lock. `userData` = `%APPDATA%\Iris`.
 - **Security:** `contextIsolation`, `sandbox`, no Node in the renderer, and CSP `connect-src 'none'`. All network calls (Anthropic) happen in main.
 - **Settings** in `userData/settings.json`:
   - the Anthropic API key, encrypted with `safeStorage` (`{ enc }`), and never sent to the renderer;
@@ -468,14 +468,14 @@ The top bar contains the project breadcrumb, prompt search, scan/stop progress a
 - Calm and slim, with one obvious main action.
 
 **Top bar:**
-- the leaf mark and "Recall";
+- the leaf mark and "Iris";
 - the project (folder name) with a menu: Open another folder…, recent projects;
 - a big filled **Scan** button, with a progress line while scanning ("Reading 120 of 340 files…", then "Checking with Claude: 4 of 9 files");
 - summary chips: "37 prompts · 35 verified · 2 need a look · 3 built partly at runtime";
 - a **List | Map** switch (remembered in settings);
 - Settings (the API key field, and "Check every scan with Claude").
 
-**First run:** an empty state with one button, "Open a project folder", and the line "Recall finds the prompts your code sends to AI. Nothing in your project is changed until you save an edit."
+**First run:** an empty state with one button, "Open a project folder", and the line "Iris finds the prompts your code sends to AI. Nothing in your project is changed until you save an edit."
 
 **List view:**
 - **Left: every call site,** grouped by folder, with search. Each row shows:

@@ -1,0 +1,76 @@
+{
+  "product": {
+    "name": "Claimwise",
+    "tagline": "Assesses home insurance claims, reads claim forms and writes the weekly claims digest."
+  },
+  "calls": [
+    {
+      "file": "claimwise/agents.py",
+      "line": 30,
+      "api": "pydantic_ai.Agent",
+      "status": "partial",
+      "contains": [
+        "You are a claims assessor at Claimwise, a home and contents insurer.",
+        "Fast-track only claims under the policy's fast-track limit, with a clear cause and no sign of earlier damage.",
+        "Never tell the customer that a claim is approved; you only recommend.",
+        "Fill in every field of the assessment. In the reason field, quote the words from the claim that drove your decision."
+      ]
+    },
+    {
+      "file": "claimwise/agents.py",
+      "line": 51,
+      "api": "pydantic_ai.Agent",
+      "status": "complete",
+      "render": "[system|system_prompt]\nYou write the weekly claims digest for the Claimwise claims team. Summarise the patterns in the week's claims: the most common perils, any postcode with an unusual number of claims, and claims that were reopened. Keep it under 300 words and use plain headings.",
+      "contains": [
+        "You write the weekly claims digest for the Claimwise claims team."
+      ]
+    },
+    {
+      "file": "claimwise/extraction.py",
+      "line": 23,
+      "api": "instructor.create",
+      "status": "complete",
+      "render": "[system|messages[0].content]\nYou extract structured data from home insurance claim forms.\nCopy names, dates, amounts and addresses exactly as written. Use ISO dates (YYYY-MM-DD).\nIf a field is missing or unreadable, leave it empty; never guess.\nAmounts are in GBP unless the form names another currency.\n---\n[user|messages[1].content]\nClaim form text:\n\n{{form_text}}",
+      "contains": [
+        "You extract structured data from home insurance claim forms.",
+        "If a field is missing or unreadable, leave it empty; never guess.",
+        "Claim form text:"
+      ]
+    },
+    {
+      "file": "claimwise/extraction.py",
+      "line": 36,
+      "api": "instructor.create",
+      "status": "complete",
+      "render": "[user|messages[0].content]\nWhich peril caused this loss? Choose one of: water, fire, theft, storm, accidental damage, other. Give your confidence from 0 to 1.\n\n{{summary}}",
+      "contains": [
+        "Which peril caused this loss? Choose one of: water, fire, theft, storm, accidental damage, other. Give your confidence from 0 to 1."
+      ]
+    },
+    {
+      "file": "claimwise/jobs.py",
+      "line": 14,
+      "api": "pydantic_ai.Agent.run",
+      "status": "complete",
+      "render": "[user|arg0]\nHere are this week's claims, one per line (id | postcode | peril | amount | status):\n{{table}}\n\nWrite the digest.",
+      "contains": [
+        "Here are this week's claims, one per line (id | postcode | peril | amount | status):",
+        "Write the digest."
+      ]
+    },
+    {
+      "file": "claimwise/routes.py",
+      "line": 26,
+      "api": "pydantic_ai.Agent.run",
+      "kind": "wrapper",
+      "status": "complete",
+      "render": "[user|arg0]\nClaim description from the customer:\n{{body.description}}\n\nAssess this claim.",
+      "contains": [
+        "Claim description from the customer:",
+        "Assess this claim."
+      ]
+    }
+  ],
+  "issues": []
+}

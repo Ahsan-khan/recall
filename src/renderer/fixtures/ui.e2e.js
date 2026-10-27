@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const { withProject } = require('../../../test/helpers/scan-temp');
 
 // One fixed profile folder in the system temp folder, reused by every run.
-const PROFILE = path.join(os.tmpdir(), 'recall-ui-e2e');
+const PROFILE = path.join(os.tmpdir(), 'iris-ui-e2e');
 app.setPath('userData', PROFILE);
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
@@ -266,7 +266,7 @@ app.whenReady().then(async () => {
     eq(await H.js(win, text('#ph-status')), 'needs a look·compare', 'status');
     await H.click(win, q('#ph-status [data-act="compare"]'));
     await H.waitFor(win, q('.cmp'));
-    eq(await H.js(win, texts('.cmp-h b')), ['Recall read', 'Claude read'], 'two columns');
+    eq(await H.js(win, texts('.cmp-h b')), ['Iris read', 'Claude read'], 'two columns');
     const call = inventory.calls.find((c) => c.name === 'Refund agent');
     eq(await H.js(win, text('.cmp-lead')), L.differenceWords(call.verification, L.scannerReading(call), L.claudeReading(call.verification)), 'what differs');
     eq(await H.js(win, 'document.querySelectorAll(\'.cmp-c:last-child mark.cm\').length > 0 && document.querySelectorAll(\'.cmp-c:first-child .gapm\').length > 0'), true, 'the difference is marked on both sides');
@@ -321,12 +321,12 @@ app.whenReady().then(async () => {
     await H.click(win, q('#key-save'));
     await H.waitFor(win, `${text('#key-status')} === 'Key saved, encrypted on this computer.'`);
     eq(await H.js(win, `${q('#api-key')}.value`), '', 'the field is cleared');
-    eq(await H.js(win, 'window.RecallUI.state.settings.hasKey'), true, 'has a key');
-    eq(await H.js(win, 'JSON.stringify(window.RecallUI.state.settings).includes(\'sk-ant\')'), false, 'the key is not kept in the page');
+    eq(await H.js(win, 'window.IrisUI.state.settings.hasKey'), true, 'has a key');
+    eq(await H.js(win, 'JSON.stringify(window.IrisUI.state.settings).includes(\'sk-ant\')'), false, 'the key is not kept in the page');
     await H.click(win, q('[data-act="key-clear"]'));
     await H.waitFor(win, `${text('#key-status')} === 'The key was removed.'`);
-    eq(await H.js(win, 'window.RecallUI.state.settings.hasKey'), false, 'no key');
-    ok((await H.js(win, text('#settings'))).includes('Recall never creates files in your project'), 'data folder note');
+    eq(await H.js(win, 'window.IrisUI.state.settings.hasKey'), false, 'no key');
+    ok((await H.js(win, text('#settings'))).includes('Iris never creates files in your project'), 'data folder note');
     await H.key(win, 'Escape');
     await H.waitFor(win, `!${q('#settings')}`);
   });
@@ -346,7 +346,7 @@ app.whenReady().then(async () => {
     await H.click(win, q('#proj'));
     eq(await H.js(win, texts('.pop .mi span')), ['acme-helpdesk', 'billing-service', 'Open another folder…', 'Scan again'], 'menu');
     await H.click(win, `[...document.querySelectorAll('.pop .mi')].find((m) => m.textContent.includes('Scan again'))`);
-    await H.waitFor(win, `${text('#scanline')} === '' && !window.RecallUI.state.scan`);
+    await H.waitFor(win, `${text('#scanline')} === '' && !window.IrisUI.state.scan`);
     eq(calls(await log(win), 'scan').length, 2, 'scanned again');
   });
 
@@ -371,7 +371,7 @@ app.whenReady().then(async () => {
     for (const [w, h] of [[1280, 820], [1440, 900], [2560, 860]]) {
       win.setContentSize(w, h);
       await H.sleep(300);
-      await H.js(win, 'window.RecallUI.open(window.RecallUI.state.sel)');
+      await H.js(win, 'window.IrisUI.open(window.IrisUI.state.sel)');
       await H.sleep(150);
       const r = await H.js(win, `({ page: document.documentElement.scrollWidth > innerWidth, pb: ${q('#pb')}.scrollWidth > ${q('#pb')}.clientWidth + 1, board: ${q('#scroller')}.scrollWidth > ${q('#scroller')}.clientWidth + 1 })`);
       eq(r, { page: false, pb: false, board: w < 2200 }, 'sideways scroll at ' + w);
@@ -425,7 +425,7 @@ app.whenReady().then(async () => {
 
   await withProject({ 'prompts.py': 'DEFAULT_SYSTEM_PROMPT = "Be helpful."\n' }, async (dir, tools) => {
     const inv = (await tools.scan()).inv;
-    const projectFile = path.join(os.tmpdir(), `recall-template-ui-${process.pid}.json`);
+    const projectFile = path.join(os.tmpdir(), `iris-template-ui-${process.pid}.json`);
     fs.writeFileSync(projectFile, JSON.stringify({ root: dir, name: 'template-project', inventory: inv }));
     try {
       await check('source templates: visible without AI calls, clearly labelled, editable with diff, save and undo', { projectFile, recents: [] }, async (win) => {
@@ -466,7 +466,7 @@ app.whenReady().then(async () => {
     await H.type(win, ' Be brief.');
     await H.click(win, q('[data-browse="all"]'));
     eq(await H.js(win, text('#workspace-title')), 'All prompts', 'all prompts heading');
-    eq(await H.js(win, 'document.querySelectorAll(".lane.all .node").length === window.RecallUI.state.model.items.length'), true, 'no entries disappear in the flat view');
+    eq(await H.js(win, 'document.querySelectorAll(".lane.all .node").length === window.IrisUI.state.model.items.length'), true, 'no entries disappear in the flat view');
     await H.selectPrompt(win, 'Extract fields');
     ok((await H.js(win, text('#pb'))).includes('Be brief.'), 'unsaved text survives navigation');
     await H.click(win, q('[data-browse="workflows"]'));

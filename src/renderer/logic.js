@@ -1,4 +1,4 @@
-/* Recall renderer: the pure helpers (plain words, statuses, offsets, diffs, the preview
+/* Iris renderer: the pure helpers (plain words, statuses, offsets, diffs, the preview
  * encoder that mirrors core/edit.js, the comparison of the two readings and the edit model).
  *
  * A classic script with no DOM access. In the page it sets window.RCLogic; under Node it is
@@ -503,7 +503,7 @@
     }
     if (seg.type === 'dynamic') return { tone: 'runtime', text: `Built while your app runs (${seg.reason}): ${seg.expr}` };
     if (ctx.fileChanged) return { tone: 'readonly', text: `${seg.source.file} changed since the scan. Scan again to edit this text.` };
-    if (!seg.editable) return { tone: 'readonly', text: `Can’t be edited here: ${seg.readonlyReason || 'Recall can’t write this text back exactly.'}` };
+    if (!seg.editable) return { tone: 'readonly', text: `Can’t be edited here: ${seg.readonlyReason || 'Iris can’t write this text back exactly.'}` };
     if (ctx.locked) return { tone: 'readonly', text: `Can’t be edited here: ${ctx.locked}` };
     if (!seg.source || !seg.source.literal) return { tone: 'readonly', text: 'Can’t be edited here: the scanner didn’t say where this text is written in the code.' };
     const others = ctx.others || [];
@@ -1926,7 +1926,7 @@
   function keyWords(s) {
     if (s.keyProblem && !s.hasKey) return { tone: 'bad', text: s.keyProblem };
     if (s.keySource === 'env') return { tone: 'ok', text: 'Using the key from the ANTHROPIC_API_KEY environment variable. Save one here to keep it.' };
-    if (s.keySource === 'session') return { tone: 'bad', text: s.keyProblem || 'The key is kept only until Recall closes.' };
+    if (s.keySource === 'session') return { tone: 'bad', text: s.keyProblem || 'The key is kept only until Iris closes.' };
     if (s.hasKey) return { tone: 'ok', text: 'A key is saved, encrypted on this computer. It is only used to ask Claude to read your code.' };
     return { tone: '', text: 'No key yet. Without one, prompts are read by the scanner only and marked “Not checked yet”.' };
   }

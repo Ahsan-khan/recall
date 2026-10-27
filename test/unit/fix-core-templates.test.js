@@ -77,7 +77,7 @@ test('CrewAI: a plain {name} is a variable; other braces read differently by ver
   await withProject(files, async (dir, t) => {
     const { inv, calls } = await t.scan();
     assert.equal(calls[0].render, '[description|description]\nResearch {{topic}}.\n---\n[expected_output|expected_output]\nA list.');
-    assert.match(calls[1].render, /^\[description\|description\]\n⟦a template Recall cannot read \(braces that CrewAI reads differently in different versions\)/);
+    assert.match(calls[1].render, /^\[description\|description\]\n⟦a template Iris cannot read \(braces that CrewAI reads differently in different versions\)/);
     const seg = textSegments(inv, 'Research ')[0];
     const res = await t.save('crew.py', [{ source: seg.source, newValue: 'Fill {braces} for ' }]);
     assert.equal(res.ok, false);
@@ -92,7 +92,7 @@ test('JS ADK and LlamaIndex.TS: a plain {name} is a variable; other braces are d
   await withProject(files, async (dir, t) => {
     const { inv, calls } = await t.scan();
     assert.equal(calls[0].render, '[instructions|instruction]\nGreet {{user_name}}.');
-    assert.match(calls[1].render, /⟦braces this package may read in a way Recall has not checked: /);
+    assert.match(calls[1].render, /⟦braces this package may read in a way Iris has not checked: /);
     const seg = textSegments(inv, 'Greet ')[0];
     const res = await t.save('a.ts', [{ source: seg.source, newValue: 'Greet {x} ' }]);
     assert.equal(res.ok, false);

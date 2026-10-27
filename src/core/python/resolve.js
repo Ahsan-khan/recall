@@ -396,7 +396,7 @@ class Evaluator {
 
   decodeStringNode(node, mod) {
     const rs = readString(node, mod.text);
-    if (!rs.ok) return dyn('a string Recall cannot read exactly (' + rs.reason + ')', node);
+    if (!rs.ok) return dyn('a string Iris cannot read exactly (' + rs.reason + ')', node);
     const info = rs.info;
     if (info.flags.bytes) return dyn('bytes, not text', node);
     if (info.flags.t) return dyn('a t-string makes a Template object, not text', node);
@@ -418,7 +418,7 @@ class Evaluator {
         continue;
       }
       const d = decodePiece(mod.text, info, piece.start, piece.end);
-      if (!d.ok) return dyn('a string Recall cannot read exactly (' + d.reason + ')', node);
+      if (!d.ok) return dyn('a string Iris cannot read exactly (' + d.reason + ')', node);
       const chunk = V.makeChunk({ mod, info, kind, start: piece.start, end: piece.end, atEnd: piece.end === info.contentEnd });
       if (readonly) { chunk.editable = false; chunk.readonlyReason = readonly; }
       if (!d.holes.length) {
@@ -431,7 +431,7 @@ class Evaluator {
       for (const h of d.holes) {
         const sub = V.subChunk(chunk, cut, h.start);
         sub.editable = false;
-        sub.readonlyReason = 'this string has a named Unicode escape (\\N{' + h.name + '}) that Recall cannot read';
+        sub.readonlyReason = 'this string has a named Unicode escape (\\N{' + h.name + '}) that Iris cannot read';
         if (h.at > at) val.push(V.textAtom(sub, d.value.slice(at, h.at), d.starts.slice(at, h.at), d.ends.slice(at, h.at)));
         val.push(V.dynAtom({ expr: '\\N{' + h.name + '}', reason: 'named Unicode escape', src: { mod, start: h.start, end: h.end } }));
         at = h.at;
@@ -439,7 +439,7 @@ class Evaluator {
       }
       const tail = V.subChunk(chunk, cut, piece.end);
       tail.editable = false;
-      tail.readonlyReason = 'this string has a named Unicode escape that Recall cannot read';
+      tail.readonlyReason = 'this string has a named Unicode escape that Iris cannot read';
       if (at < d.value.length) val.push(V.textAtom(tail, d.value.slice(at), d.starts.slice(at), d.ends.slice(at)));
     }
     if (!info.pieces.length) {
@@ -474,7 +474,7 @@ class Evaluator {
         for (let p = scope.parent; p; p = p.parent) {
           if ((p.kind === 'function' || p.kind === 'lambda') && p.get(name).length) return this.lookupIn(p, name, null, ctx, useNode);
         }
-        return dyn('defined outside the files Recall read', useNode);
+        return dyn('defined outside the files Iris read', useNode);
       }
     }
     if (scope.get(name).length) return this.lookupIn(scope, name, useNode, ctx, useNode);
@@ -492,6 +492,25 @@ class Evaluator {
     if (star) return star;
     if (name === '__file__') return { k: 'path', anchor: 'abs', rel: this.modOfScope(scope).rel };
     return { k: 'ext', qual: 'builtins.' + name, builtin: true };
+  }
+
+  /**
+   * The value node of the one unconditional assignment a local name refers to at `nameNode`
+   * (`body = json.dumps(...)` for `body`), or null when there is no such single assignment in the
+   * name's own scope.
+   * @param {object|null} nameNode
+   * @returns {object|null}
+   */
+  assignedNode(nameNode) {
+    if (!nameNode || nameNode.type !== 'identifier') return null;
+    const scope = this.scope(nameNode);
+    if (scope.globals.has(nameNode.text) || scope.nonlocals.has(nameNode.text)) return null;
+    const bs = scope.get(nameNode.text);
+    if (!bs.length) return null;
+    const pick = this.pickBinding(scope, bs, nameNode);
+    if (pick.reason || pick.binding.kind !== 'assign' || !pick.binding.value || pick.binding.unpack) return null;
+    if (scope.kind === 'module' && (this.globalWrites(scope).has(nameNode.text) || this.moduleWrites(scope, nameNode.text))) return null;
+    return pick.binding.value;
   }
 
   lookupIn(scope, name, use, ctx, origUse) {
@@ -562,9 +581,10 @@ class Evaluator {
    */
   pickBinding(scope, bs, use) {
     const real = bs.filter((b) => b.kind !== 'star');
-    if (!real.length) return { reason: 'defined outside the files Recall read' };
-    const bases = real.filter((b) => b.kind !== 'augassign');
+    if (!real.length) return { reason: 'defined outside the files Iris read' };
+    let bases = real.filter((b) => b.kind !== 'augassign');
     const augs = real.filter((b) => b.kind === 'augassign');
+    if (bases.length > 1) bases = sameImport(bases, scope.node);
     if (bases.length > 1) return { reason: 'assigned in more than one place' };
     if (!bases.length) return { reason: 'changed before it is set' };
     const base = bases[0];
@@ -603,9 +623,18 @@ class Evaluator {
     if (cache.has(name)) return cache.get(name);
     cache.set(name, null);
     const mod = this.modOfScope(moduleScope);
+    // Every module asks about the same `obj.name = ...` targets: evaluate each object once.
+    const memo = this._moduleOfObject || (this._moduleOfObject = new WeakMap());
     const w = this.mut.attributeAssignments(name, (obj) => {
-      const v = this.expr(obj, rootCtx());
-      return v.k === 'module' && v.rel === mod.rel;
+      let byId = memo.get(obj.tree);
+      if (!byId) memo.set(obj.tree, (byId = new Map()));
+      let rel = byId.get(obj.id);
+      if (rel === undefined) {
+        const v = this.expr(obj, rootCtx());
+        rel = v.k === 'module' ? v.rel : null;
+        byId.set(obj.id, rel);
+      }
+      return rel === mod.rel;
     }, null);
     cache.set(name, w);
     return w;
@@ -709,7 +738,12 @@ class Evaluator {
   sharedDefault(scope, p) {
     if (!p || !p.default || !isMutableDefault(p.default)) return false;
     if (!scope._sharedDefaults) scope._sharedDefaults = new Map();
-    if (!scope._sharedDefaults.has(p.name)) scope._sharedDefaults.set(p.name, !this.mut.nameReads(scope, p.name, null, 1, 'same'));
+    if (!scope._sharedDefaults.has(p.name)) {
+      // Checking the reads evaluates them, and a read can lead back to this parameter
+      // (self.f(x) inside f): while the check runs, count the default as shared (dynamic).
+      scope._sharedDefaults.set(p.name, true);
+      scope._sharedDefaults.set(p.name, !this.mut.nameReads(scope, p.name, null, 1, 'same'));
+    }
     return scope._sharedDefaults.get(p.name);
   }
 
@@ -721,7 +755,7 @@ class Evaluator {
     if (r.kind === 'project') return { k: 'module', name: dotted, rel: r.rel, full };
     if (r.kind === 'namespace') return { k: 'module', name: dotted, dir: r.dir, full };
     if (r.kind === 'ambiguous') return dyn('could come from more than one file (' + r.options.join(', ') + ')');
-    if (r.kind === 'missing') return dyn('imported from a module Recall could not find (' + r.name + ')');
+    if (r.kind === 'missing') return dyn('imported from a module Iris could not find (' + r.name + ')');
     return { k: 'ext', qual: r.name };
   }
 
@@ -1101,7 +1135,7 @@ class Evaluator {
       if (v.k === 'func') return { ...v, bound: inst || { k: 'self', cls } };
       const kind = this.classKind(cls);
       const field = !v.notFound && v.k !== 'func';
-      if (kind === 'opaque' && field && !this.followInit) return dyn('set when the object is created, by code Recall does not follow', node);
+      if (kind === 'opaque' && field && !this.followInit) return dyn('set when the object is created, by code Iris does not follow', node);
       // a base class from a package may set any attribute from the constructor's arguments
       if (inst && inst.ctor && kind === 'plain' && field && !this.followInit && this.foreignInit(cls)
         && (inst.ctor.args.positional.length || inst.ctor.args.keywords.size || inst.ctor.args.kwSplats.length)) {
@@ -1402,7 +1436,13 @@ class Evaluator {
       case 'ext': return this.externalCall(callee, node, args, ctx);
       case 'objattr': return { k: 'call', node, qual: null, args, ctx, recv: callee.base };
       case 'param': return dyn('built by a function passed in', node);
-      case 'dyn': return dyn('built by a function call', node);
+      case 'dyn': {
+        // Only while tracing which client an object holds: `index.as_chat_engine(...)` on an index
+        // a helper made still shows the method that made the object.
+        const fn = node.childForFieldName('function');
+        if (this.followInit && fn && fn.type === 'attribute') return { k: 'call', node, qual: null, args, ctx, recv: null };
+        return dyn('built by a function call', node);
+      }
       default: return dyn('built by a function call', node);
     }
   }
@@ -1425,7 +1465,7 @@ class Evaluator {
       case 'io.open':
       case 'codecs.open': {
         const pathNode = arg0 || args.keywords.get('file') || args.keywords.get('filename');
-        if (!pathNode) return dyn("read from a file Recall can't locate", node);
+        if (!pathNode) return dyn("read from a file Iris can't locate", node);
         return this.fileFromArgs(this.pathOf(pathNode, ctx), args, node, ctx, 'open');
       }
       case 'pathlib.Path':
@@ -1651,7 +1691,7 @@ class Evaluator {
       return argNode ? this.paramFieldAtoms(ph, argNode, ctx, plain) : [ph];
     }, this.valueOpts());
     if (explicit && auto) return dyn('a format string that mixes {} and {0}', node);
-    if (!r.ok) return dyn('a format string Recall cannot read (' + r.reason + ')', node, paramsExtra(recv.val));
+    if (!r.ok) return dyn('a format string Iris cannot read (' + r.reason + ')', node, paramsExtra(recv.val));
     return { k: 'str', val: r.val };
   }
 
@@ -1698,7 +1738,7 @@ class Evaluator {
       const plain = /^%(?:\([^)]*\))?s$/.test(field.text);
       return valueNode ? this.paramFieldAtoms(ph, valueNode, valueCtx, plain) : [ph];
     }, this.valueOpts());
-    if (!r.ok) return dyn('a % format Recall cannot read (' + r.reason + ')', node, paramsExtra(left.val));
+    if (!r.ok) return dyn('a % format Iris cannot read (' + r.reason + ')', node, paramsExtra(left.val));
     if (single && index > 1) return dyn('a % format with more fields than values', node);
     return { k: 'str', val: r.val };
   }
@@ -1759,14 +1799,14 @@ class Evaluator {
       if (/^([A-Za-z]:)?\//.test(raw) || raw.startsWith('~')) return { k: 'path', anchor: 'outside', rel: raw };
       return { k: 'path', anchor: 'cwd', rel: raw };
     }
-    return dyn("read from a file Recall can't locate", node);
+    return dyn("read from a file Iris can't locate", node);
   }
 
   pathJoin(base, partNodes, ctx, node) {
-    if (base.k !== 'path') return base.k === 'dyn' ? base : dyn("read from a file Recall can't locate", node);
+    if (base.k !== 'path') return base.k === 'dyn' ? base : dyn("read from a file Iris can't locate", node);
     let cur = base;
     for (const p of partNodes) {
-      if (!p || p.splat) return dyn("read from a file Recall can't locate", node);
+      if (!p || p.splat) return dyn("read from a file Iris can't locate", node);
       const v = this.pathOf(p, ctx);
       if (v.k !== 'path') return v;
       if (v.anchor === 'outside') { cur = v; continue; }
@@ -1790,7 +1830,7 @@ class Evaluator {
    * @param {'open'|'path-open'|'read_text'} how  which signature the arguments follow
    */
   fileFromArgs(pathAV, args, node, ctx, how) {
-    if (pathAV.k !== 'path') return pathAV.k === 'dyn' ? pathAV : dyn("read from a file Recall can't locate", node);
+    if (pathAV.k !== 'path') return pathAV.k === 'dyn' ? pathAV : dyn("read from a file Iris can't locate", node);
     if (args.starArgs.length || args.kwSplats.length) return dyn('opened with arguments known only at runtime', node);
     const positions = {
       open: { mode: 1, encoding: 3, newline: 5 },
@@ -1811,14 +1851,14 @@ class Evaluator {
   }
 
   fileContent(file, node) {
-    if (file.k !== 'file') return file.k === 'dyn' ? file : dyn("read from a file Recall can't locate", node);
+    if (file.k !== 'file') return file.k === 'dyn' ? file : dyn("read from a file Iris can't locate", node);
     if (file.mode.unknown || (file.mode.value && /b/.test(file.mode.value))) return dyn('read as bytes, not text', node);
     if (file.encoding.unknown) return dyn('read with an encoding known only at runtime', node);
     const enc = file.encoding.value ? file.encoding.value.toLowerCase().replace(/_/g, '-') : null;
     if (enc && !['utf-8', 'utf8', 'utf-8-sig', 'utf8-sig'].includes(enc)) return dyn('read with the ' + file.encoding.value + ' encoding', node);
-    if (file.newline.unknown || (file.newline.value !== undefined && file.newline.value !== '')) return dyn('read with a newline setting Recall does not apply', node);
+    if (file.newline.unknown || (file.newline.value !== undefined && file.newline.value !== '')) return dyn('read with a newline setting Iris does not apply', node);
     const p = file.path;
-    if (p.anchor === 'outside') return dyn("read from a file Recall can't locate (outside the project)", node);
+    if (p.anchor === 'outside') return dyn("read from a file Iris can't locate (outside the project)", node);
     const candidates = new Set();
     if (p.anchor === 'abs') candidates.add(joinRel(p.rel));
     else {
@@ -1826,7 +1866,7 @@ class Evaluator {
       if (file.fromMod && file.fromMod.dir) candidates.add(joinRel(file.fromMod.dir, p.rel));
     }
     const found = [...candidates].map((rel) => this.pp.readTextFile(rel)).filter((r) => r.ok);
-    if (!found.length) return dyn("read from a file Recall can't locate", node);
+    if (!found.length) return dyn("read from a file Iris can't locate", node);
     if (found.length > 1) return dyn('read from a file that could be one of several (' + found.map((f) => f.rel).join(', ') + '), depending on the folder the app runs in', node);
     return this.fileText(found[0], file, enc, node);
   }
@@ -1955,7 +1995,7 @@ function reasonFor(av) {
     case 'num': return 'a number, not text';
     case 'bool': return 'a true/false value, not text';
     case 'none': return 'None, not text';
-    case 'ext': return av.builtin ? 'defined outside the files Recall read' : 'comes from the ' + av.qual.split('.')[0] + ' package';
+    case 'ext': return av.builtin ? 'defined outside the files Iris read' : 'comes from the ' + av.qual.split('.')[0] + ' package';
     case 'module': return 'a module, not text';
     case 'func': return 'a function, not text';
     case 'class': return 'a class, not text';
@@ -2014,6 +2054,27 @@ function withWindow(ctx, scope, node) {
   const windowEnds = new Map(ctx.windowEnds || []);
   windowEnds.set(scope, node);
   return { ...ctx, windowEnds };
+}
+
+/**
+ * Several imports that bind a name to the same module object count as one binding: Python's
+ * `import urllib.error` and `import urllib.request` both bind `urllib` to the urllib package, and
+ * `from x import y` written twice binds the same `y`. Returns the bindings unchanged when they
+ * differ in any way, or the earliest unconditional one (else the earliest) when they agree.
+ * @param {object[]} bases
+ * @param {object} root  the scope's node
+ * @returns {object[]}
+ */
+function sameImport(bases, root) {
+  const key = (b) => {
+    if (b.kind === 'import') return 'import:' + b.imp.module;
+    if (b.kind === 'importfrom') return 'from:' + b.imp.level + ':' + b.imp.module + ':' + b.imp.name;
+    return null;
+  };
+  const first = key(bases[0]);
+  if (first === null || !bases.every((b) => key(b) === first)) return bases;
+  const sorted = [...bases].sort((a, b) => a.pos - b.pos);
+  return [sorted.find((b) => innermostBlock(b.stmt, root).id === root.id) || sorted[0]];
 }
 
 module.exports = { Evaluator, parseArgs, dictEntries, listItems, withEnv, withWindow, rootCtx, dyn, decoratorName, isContainer };

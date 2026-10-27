@@ -1,4 +1,4 @@
-/* Recall: the workflow board (swimlanes), in two themes: Royal (default) and Nord. */
+/* Iris: the workflow board (swimlanes), in two themes: Royal (default) and Nord. */
 .template-note { grid-column: 1 / -1; margin: 0 0 8px; color: var(--text-2); font-size: 12px; }
 .template-notice, .source-links { margin: 20px 28px 0; padding: 12px 15px; border: 1px solid var(--line); border-radius: 6px; color: var(--text-2); font-size: 12px; line-height: 1.7; }
 .source-links { display: flex; flex-wrap: wrap; gap: 5px 16px; }

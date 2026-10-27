@@ -80,7 +80,7 @@ class Wrappers {
     if (hops.some((h) => h.fn === fn)) return own;
     if (hops.length >= MAX_LEVELS) {
       issues.push({ file: anchorFi.rel, line: anchorFi.map.position(anchor.getStart(anchorFi.sf)).line, kind: 'unresolved-call',
-        message: `This prompt is passed through more than ${MAX_LEVELS} wrapper functions; Recall stops following it here.` });
+        message: `This prompt is passed through more than ${MAX_LEVELS} wrapper functions; Iris stops following it here.` });
       return own;
     }
     const found = this.callsOf(fn, anchorFi);
@@ -127,7 +127,7 @@ class Wrappers {
       const what = recv.length === 1 ? `\`${recv[0]}\` is` : `the objects they are called on (${recv.slice(0, 3).map((r) => `\`${r}\``).join(', ')}${recv.length > 3 ? ', ...' : ''}) are`;
       const head = g.lines.length === 1 ? 'This may call' : `These ${g.lines.length} calls (lines ${g.lines.join(', ')}) may call`;
       issues.push({ file: g.fi.rel, line: g.lines[0], kind: 'possible-call',
-        message: `${head} ${qualifiedName(fn)} (${where}), which sends an AI prompt made from what is passed here, but Recall can't tell what ${what}. `
+        message: `${head} ${qualifiedName(fn)} (${where}), which sends an AI prompt made from what is passed here, but Iris can't tell what ${what}. `
           + `The prompt is listed at ${listedAt || where} with these values as placeholders.` });
     }
   }

@@ -2662,7 +2662,7 @@
         file: 'support/legacy.py',
         line: 12,
         kind: 'possible-call',
-        message: 'This sends a request to api.openai.com with http.request(), a client Recall does not read yet.',
+        message: 'This sends a request to api.openai.com with http.request(), a client Iris does not read yet.',
       },
       {
         file: 'web/src/lib/gateway.ts',

@@ -1,9 +1,9 @@
 {
-  "name": "recall",
-  "productName": "Recall",
-  "version": "0.2.2",
+  "name": "iris",
+  "productName": "Iris",
+  "version": "0.3.0",
   "private": true,
-  "description": "Recall finds every prompt your code sends to AI, shows the workflows as a swimlane board, edits prompts in place in the real file, and double-checks them with Claude.",
+  "description": "Iris finds every prompt your code sends to AI, shows the workflows as a swimlane board, edits prompts in place in the real file, and double-checks them with Claude.",
   "main": "src/main/main.js",
   "author": "AKhan",
   "scripts": {
@@ -18,8 +18,8 @@
     "designs": "node scripts/run-electron.js design/viewer.js"
   },
   "build": {
-    "appId": "com.akhan.recall",
-    "productName": "Recall",
+    "appId": "com.akhan.iris",
+    "productName": "Iris",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -45,7 +45,7 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Recall",
+      "shortcutName": "Iris",
       "deleteAppDataOnUninstall": false
     }
   },

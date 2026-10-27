@@ -3,16 +3,16 @@
 
 /**
  * Makes the sample repos on the Desktop: one git repo per sample in test/corpus/samples that has an
- * expected.json, so Recall can be tried on realistic projects.
+ * expected.json, so Iris can be tried on realistic projects.
  *
  *   node scripts/make-sample-repos.js            (npm run samples)
  *
  * For each sample it copies the files (without expected.json) to
- * "<Desktop>/Recall samples/<name>/", runs git init with a local sample identity, and makes
+ * "<Desktop>/Iris samples/<name>/", runs git init with a local sample identity, and makes
  * two or three commits with fixed dates, so every run gives the same history.
  *
- * A folder is only ever replaced when it holds the marker file .git/recall-sample, which this
- * script writes (or the older .git/recaller-code-sample). A folder of the same name without the marker is left alone and reported.
+ * A folder is only ever replaced when it holds the marker file .git/iris-sample, which this
+ * script writes (or the older .git/recall-sample or .git/recaller-code-sample). A folder of the same name without the marker is left alone and reported.
  */
 
 const fs = require('node:fs');
@@ -21,11 +21,11 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const SAMPLES_DIR = path.join(__dirname, '..', 'test', 'corpus', 'samples');
-const OUT_DIR = path.join(os.homedir(), 'Desktop', 'Recall samples');
-const MARKER = 'recall-sample';
+const OUT_DIR = path.join(os.homedir(), 'Desktop', 'Iris samples');
+const MARKER = 'iris-sample';
 // The marker this script wrote when the app was still called Recaller Code; such folders are its own too.
-const OLD_MARKERS = ['recaller-code-sample'];
-const IDENTITY = { name: 'Recall samples', email: 'samples@example.invalid' };
+const OLD_MARKERS = ['recall-sample', 'recaller-code-sample'];
+const IDENTITY = { name: 'Iris samples', email: 'samples@example.invalid' };
 
 // The history of each repo: the first commit holds everything not listed in a later one. A later
 // commit takes the files under its prefixes (folders end with "/").
@@ -56,11 +56,11 @@ const HISTORY = {
 };
 const DATES = ['2026-09-01T10:12:00+00:00', '2026-09-09T15:40:00+00:00', '2026-09-17T11:05:00+00:00', '2026-09-24T09:30:00+00:00'];
 
-const README = `Recall samples
+const README = `Iris samples
 ==============
 
 Each folder here is a small, realistic product repo that sends prompts to AI models. They were
-made by Recall's build (scripts/make-sample-repos.js) from its test corpus, so you can try
+made by Iris's build (scripts/make-sample-repos.js) from its test corpus, so you can try
 the app on real-looking code without opening your own projects.
 
   helpdesk-ai       Python, FastAPI: support ticket triage, reply drafting, escalation (OpenAI, Claude, LangChain)
@@ -69,14 +69,14 @@ the app on real-looking code without opening your own projects.
   sales-copilot     TypeScript monorepo: outbound email sequences and reply triage (Claude, OpenAI, Gemini)
   voice-concierge   JavaScript, Node: a hotel phone concierge on the OpenAI Realtime API, plus post-call notes
 
-How to open one in Recall:
-  1. Start Recall.
+How to open one in Iris:
+  1. Start Iris.
   2. Choose "Open folder" and pick one of the folders above (for example "helpdesk-ai").
-  3. Recall scans it and lists every prompt; edits are made in place in these files.
+  3. Iris scans it and lists every prompt; edits are made in place in these files.
 
 Each folder is its own git repo, so "git diff" shows what an edit changed and "git checkout ."
 undoes it. Running "npm run samples" in the recall folder again rebuilds them from scratch
-(only folders it made itself, marked by .git/recall-sample).
+(only folders it made itself, marked by .git/iris-sample).
 
 The code is made up. None of the products, companies or people are real, and nothing here is
 meant to be installed or run.

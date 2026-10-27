@@ -24,7 +24,9 @@
  *   and `column` too when given), with equal status and render. Optional checks: name, model
  *   (model.value), kind (api.kind), via ([{ file?, line?, function? }]), textSources
  *   ([{ contentStart, contentEnd }]: the UTF-8 byte range of each non-empty text segment's literal
- *   content, in render order, BOM included).
+ *   content, in render order, BOM included), contains (an array of strings that must each appear,
+ *   exactly, in the rendered prompt: used by test/corpus/synthetic, whose keys check that the fixed
+ *   text is found without spelling out the whole render).
  * - `render` may be an array of lines (joined with "\n"). A dynamic piece written ⟦*: expr⟧
  *   matches that expression with any reason.
  * - Issues must match one to one by line and kind (and file when given). A missing "issues"
@@ -323,6 +325,13 @@ function callFieldProblems(exp, act) {
   if (exp.kind !== undefined && exp.kind !== act.api.kind) problems.push(`call ${label}: api kind is ${act.api.kind}, expected ${exp.kind}`);
   if (Array.isArray(exp.via)) problems.push(...viaProblems(exp.via, act.via || [], label));
   if (Array.isArray(exp.textSources)) problems.push(...textSourceProblems(exp.textSources, act, label));
+  if (Array.isArray(exp.contains)) {
+    for (const text of exp.contains) {
+      if (actual.includes(text)) continue;
+      const shown = indent(actual.split('\n').map(show).join('\n'), '      ');
+      problems.push(`call ${label}: the prompt does not contain ${JSON.stringify(text)}\n${shown}`);
+    }
+  }
   return problems;
 }
 
@@ -467,6 +476,9 @@ function expectationProblems(expected) {
   }
   for (const [i, c] of (Array.isArray(expected.calls) ? expected.calls : []).entries()) {
     if (!Number.isInteger(c && c.line) || typeof (c && c.api) !== 'string') problems.push(`calls[${i}] needs a whole-number "line" and an "api" string`);
+    if (c && c.contains !== undefined && (!Array.isArray(c.contains) || !c.contains.every((t) => typeof t === 'string' && t !== ''))) {
+      problems.push(`calls[${i}].contains must be an array of non-empty strings`);
+    }
   }
   for (const [i, c] of (Array.isArray(expected.issues) ? expected.issues : []).entries()) {
     if (!Number.isInteger(c && c.line) || typeof (c && c.kind) !== 'string') problems.push(`issues[${i}] needs a whole-number "line" and a "kind" string`);

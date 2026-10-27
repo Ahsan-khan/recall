@@ -1,0 +1,76 @@
+{
+  "product": {
+    "name": "Launchpad",
+    "tagline": "Drafts a product launch with a three-agent CrewAI team: research, positioning, copy."
+  },
+  "calls": [
+    {
+      "file": "launchpad/agents.py",
+      "line": 11,
+      "api": "crewai.Agent",
+      "status": "complete",
+      "render": "[role|role]\nMarket researcher\n---\n[goal|goal]\nFind out who buys products like {{topic}}, what they pay today, and which competitors they already use\n---\n[backstory|backstory]\nYou ran customer research at two B2B software startups before joining the launch team. You trust what customers do over what they say, so you look for pricing pages, review sites and job posts rather than press releases.",
+      "contains": [
+        "Market researcher",
+        "You trust what customers do over what they say, so you look for pricing pages, review sites and job posts rather than press releases."
+      ]
+    },
+    {
+      "file": "launchpad/agents.py",
+      "line": 24,
+      "api": "crewai.Agent",
+      "status": "complete",
+      "render": "[role|role]\nPositioning strategist\n---\n[goal|goal]\nDecide how {{topic}} should be described to {{audience}} so that they see what makes it different within ten seconds\n---\n[backstory|backstory]\nYou have written the positioning for more than forty launches.\nYou start from the one problem the buyer already admits to having, and you never use a word that competitors put in their headlines.",
+      "contains": [
+        "Positioning strategist",
+        "You have written the positioning for more than forty launches."
+      ]
+    },
+    {
+      "file": "launchpad/agents.py",
+      "line": 32,
+      "api": "crewai.Agent",
+      "status": "complete",
+      "render": "[role|role]\nLaunch copywriter\n---\n[goal|goal]\nWrite launch copy for {{topic}} that {{audience}} will read to the end\n---\n[backstory|backstory]\nYou write short, concrete copy. You cut adjectives, keep sentences under twenty words, and always end with one clear next step for the reader.",
+      "contains": [
+        "Launch copywriter",
+        "You write short, concrete copy. You cut adjectives, keep sentences under twenty words, and always end with one clear next step for the reader."
+      ]
+    },
+    {
+      "file": "launchpad/tasks.py",
+      "line": 9,
+      "api": "crewai.Task",
+      "status": "complete",
+      "render": "[description|description]\nResearch the market for {{topic}}, a product for {{audience}}.\n\nFind:\n- the five closest competitors, with their lowest paid price and their main promise;\n- three complaints that buyers repeat in public reviews of those competitors;\n- the job titles of the people who usually approve buying a tool like this.\n\nUse the competitor lookup tool for each competitor. Cite a source for every price.\n\n---\n[expected_output|expected_output]\nA Markdown report with three sections: Competitors (a table), Complaints, and Buyers.",
+      "contains": [
+        "- three complaints that buyers repeat in public reviews of those competitors;",
+        "Use the competitor lookup tool for each competitor. Cite a source for every price.",
+        "A Markdown report with three sections: Competitors (a table), Complaints, and Buyers."
+      ]
+    },
+    {
+      "file": "launchpad/tasks.py",
+      "line": 26,
+      "api": "crewai.Task",
+      "status": "complete",
+      "render": "[description|description]\nUsing the market report, write the positioning for {{topic}}. Name the one problem {{audience}} already admit to, the alternative they use today, and the single reason {{topic}} is better for them. The launch date is {{launch_date}}; mention it only if timing matters to the buyer.\n---\n[expected_output|expected_output]\nA positioning statement of at most three sentences, followed by three headline options and the reason each one could work.",
+      "contains": [
+        "Using the market report, write the positioning for {{topic}}.",
+        "A positioning statement of at most three sentences, followed by three headline options and the reason each one could work."
+      ]
+    },
+    {
+      "file": "launchpad/tasks.py",
+      "line": 41,
+      "api": "crewai.Task",
+      "status": "complete",
+      "render": "[description|description]\nWrite the launch announcement for {{topic}}. Use the positioning statement and the strongest headline. Write one blog post, one email to existing customers, and three social posts of at most 280 characters each.\n---\n[expected_output|expected_output]\nThe blog post, the email and the three social posts, each under its own Markdown heading.",
+      "contains": [
+        "Use the positioning statement and the strongest headline.",
+        "The blog post, the email and the three social posts, each under its own Markdown heading."
+      ]
+    }
+  ],
+  "issues": []
+}

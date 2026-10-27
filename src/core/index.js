@@ -13,6 +13,7 @@ const catalog = require('./catalog');
 const model = require('./model');
 const files = require('./files');
 const { buildFlows } = require('./flows');
+const { otherLanguageIssues } = require('./otherlangs');
 
 const {
   INVENTORY_VERSION, ISSUE_KINDS, SEGMENT_TYPES, VERIFICATION_STATES, PROMPT_STATUSES, API_KINDS,
@@ -66,6 +67,8 @@ async function scanProject(root, options = {}) {
   }
   issues.push(...unsupportedFrameworkIssues(opened, catalogData, issues));
   issues.push(...configFileIssues(opened, catalogData, issues));
+  issues.push(...await otherLanguageIssues(absRoot, opened.allPaths, catalogData, { signal }));
+  if (signal) signal.throwIfAborted();
   const inventory = buildInventory(absRoot, opened, rawCalls, issues, { scannedAt, catalog: catalogData, functions, templates: rawTemplates });
   if (options.verify) await verifyInto(inventory, options, emit);
   if (signal) signal.throwIfAborted();
@@ -160,7 +163,8 @@ async function runAnalyzer(plan, project, catalogData, ctx) {
   }
   let out;
   try {
-    out = await loaded.fn(project, catalogData, { signal: ctx.signal, onProgress: ctx.onProgress, language: spec.key });
+    // skipIdleFunctions: a full scan needs no call graph when a language has no AI call
+    out = await loaded.fn(project, catalogData, { signal: ctx.signal, onProgress: ctx.onProgress, language: spec.key, skipIdleFunctions: true });
   } catch (error) {
     if (ctx.signal && ctx.signal.aborted) throw ctx.signal.reason || error;
     if (error && error.name === 'AbortError') throw error;

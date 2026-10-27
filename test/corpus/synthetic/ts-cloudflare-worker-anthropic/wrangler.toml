@@ -1,0 +1,18 @@
+name = "tidewater-help"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+PRODUCT_NAME = "Tidewater"
+SUPPORT_EMAIL = "help@tidewater.example"
+
+[[kv_namespaces]]
+binding = "DOCS"
+id = "0f6c1d2e3a4b5c6d7e8f9a0b1c2d3e4f"
+
+[[kv_namespaces]]
+binding = "ANSWER_CACHE"
+id = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+
+# ANTHROPIC_API_KEY is a secret: wrangler secret put ANTHROPIC_API_KEY

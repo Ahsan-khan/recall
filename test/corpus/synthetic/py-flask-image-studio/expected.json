@@ -1,0 +1,57 @@
+{
+  "product": {
+    "name": "Pinhole Studio",
+    "tagline": "A Flask app that checks a picture idea with Claude, renders it with OpenAI's image API and captions it, all over plain HTTP."
+  },
+  "calls": [
+    {
+      "file": "studio/jobs.py",
+      "line": 26,
+      "api": "anthropic.http",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You check picture requests before they are sent to an image model.",
+        "Reply with one JSON object: {\"ok\": true or false, \"reason\": \"...\", \"clearer\": \"...\"}.",
+        "Set ok to false for requests that name a real living person, ask for a brand logo, or ask for violent or sexual content.",
+        "Picture request:\n{{job.subject}}"
+      ]
+    },
+    {
+      "file": "studio/jobs.py",
+      "line": 31,
+      "api": "openai.http",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "House style for every Pinhole picture: soft natural light, a muted film palette and visible grain.",
+        "Keep people and animals anatomically correct, with five fingers on each hand.\n\nSubject: {{job.subject}}"
+      ]
+    },
+    {
+      "file": "studio/jobs.py",
+      "line": 33,
+      "api": "openai.http",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You write captions for pictures in an online gallery.",
+        "Describe what the picture makes you feel, not only what is in it.",
+        "Write the caption."
+      ]
+    },
+    {
+      "file": "studio/jobs.py",
+      "line": 46,
+      "api": "openai.http",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "No text, letters, logos or watermarks anywhere in the picture.",
+        "Subject: A teapot on a windowsill at sunrise, steam curling into the light"
+      ],
+      "render": "[prompt|body.prompt]\nHouse style for every Pinhole picture: soft natural light, a muted film palette and visible grain.\nFrame the subject slightly off centre with plenty of empty space around it.\nNo text, letters, logos or watermarks anywhere in the picture.\nKeep people and animals anatomically correct, with five fingers on each hand.\n\nSubject: A teapot on a windowsill at sunrise, steam curling into the light"
+    }
+  ],
+  "issues": []
+}

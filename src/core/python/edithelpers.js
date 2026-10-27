@@ -80,7 +80,7 @@ function literalValue(handle, text, transforms) {
   }
   const piece = decodePiece(text, info, h.start, h.end);
   if (!piece.ok) return { value: null, editable: false, readonlyReason: piece.reason };
-  if (piece.holes.length) return { value: null, editable: false, readonlyReason: 'it contains a named Unicode escape that Recall cannot read' };
+  if (piece.holes.length) return { value: null, editable: false, readonlyReason: 'it contains a named Unicode escape that Iris cannot read' };
   if (!names.length) return { value: piece.value, editable: true };
   const whole = wholeValue(info, text, names, h.start, h.end);
   if (!whole.ok) return { value: null, editable: false, readonlyReason: whole.reason };
@@ -95,7 +95,7 @@ function wholeValue(info, text, names, start, end) {
     if (p.kind === 'field') { val.push(V.phAtom({ expr: '', label: '', origin: 'fstring', src: { mod, start: p.start, end: p.end } })); continue; }
     const d = decodePiece(text, info, p.start, p.end);
     if (!d.ok) return d;
-    if (d.holes.length) return { ok: false, reason: 'it contains a named Unicode escape that Recall cannot read' };
+    if (d.holes.length) return { ok: false, reason: 'it contains a named Unicode escape that Iris cannot read' };
     val.push(V.textAtom(V.makeChunk({ mod, info, start: p.start, end: p.end }), d.value, d.starts, d.ends));
   }
   const field = (f, src) => [V.phAtom({ expr: '', label: '', origin: 'format', src: { mod, start: src.start, end: src.end } })];

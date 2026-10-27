@@ -1,0 +1,62 @@
+{
+  "product": {
+    "name": "Wayfarer",
+    "tagline": "Plans city trips day by day and answers travellers' questions on the way."
+  },
+  "calls": [
+    {
+      "file": "wayfarer/api.py",
+      "line": 47,
+      "api": "langchain.agent.invoke",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "Answer in at most five sentences."
+      ]
+    },
+    {
+      "file": "wayfarer/concierge.py",
+      "line": 12,
+      "api": "langgraph.create_react_agent",
+      "status": "complete",
+      "render": "[system|prompt]\nYou are Wayfarer's travel concierge. You help travellers with questions during their trip.\nUse the flight search tool for anything about flights, and check the weather before suggesting outdoor plans.\nNever book or pay for anything; tell the traveller which button in the app to use instead.\nIf a question is about safety or health, give the local emergency number first.",
+      "contains": [
+        "Never book or pay for anything; tell the traveller which button in the app to use instead."
+      ]
+    },
+    {
+      "file": "wayfarer/graph.py",
+      "line": 16,
+      "api": "langchain.chat_model.invoke",
+      "status": "complete",
+      "contains": [
+        "You are the destination researcher at Wayfarer, a trip-planning app.",
+        "3. How to get around: transit passes, walking distances, and when a taxi is worth it.",
+        "Write plain notes, not prose. Mark anything you are unsure of with \"(check)\".",
+        "Write the research notes."
+      ]
+    },
+    {
+      "file": "wayfarer/graph.py",
+      "line": 29,
+      "api": "langchain.chat_model.invoke",
+      "status": "complete",
+      "contains": [
+        "You are the itinerary planner at Wayfarer. Turn the researcher's notes into a day-by-day plan.",
+        "Group sights that are close together, and never plan more than two paid attractions in one day.",
+        "Write the day-by-day plan."
+      ]
+    },
+    {
+      "file": "wayfarer/graph.py",
+      "line": 46,
+      "api": "langchain.chat_model.invoke",
+      "status": "complete",
+      "render": "[system|arg0[0].content]\nYou check Wayfarer itineraries before a traveller sees them.\nRead the plan as a careful local friend would.\n\nLook for:\n- days that are too packed, or that cross the city more than once;\n- sights that are closed on the day they are planned;\n- anything that breaks the traveller's budget or ignores their interests.\n\nIf the plan is good, reply with the plan unchanged. Otherwise reply with a corrected plan, then a short list of what you changed and why.\n---\n[user|arg0[1].content]\n{{state[\"itinerary\"]}}",
+      "contains": [
+        "If the plan is good, reply with the plan unchanged."
+      ]
+    }
+  ],
+  "issues": []
+}

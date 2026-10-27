@@ -1,0 +1,28 @@
+{
+  "name": "larkspur-shop-assistant",
+  "version": "0.4.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:push": "prisma db push"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "2.0.30",
+    "@ai-sdk/react": "2.0.44",
+    "@prisma/client": "6.16.2",
+    "ai": "5.0.44",
+    "next": "15.5.3",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.6",
+    "@types/react": "19.1.13",
+    "prisma": "6.16.2",
+    "typescript": "5.9.2"
+  }
+}

@@ -1,6 +1,6 @@
 # Rules for AI agents in this repo
 
-Recall finds the prompts in a project's code, shows them as a swimlane board, and edits them in place. `SPEC.md` is the build contract; `notes/` holds one note per piece of work.
+Iris finds the prompts in a project's code, shows them as a swimlane board, and edits them in place. `SPEC.md` is the build contract; `notes/` holds one note per piece of work.
 
 ## First rule
 
@@ -18,8 +18,8 @@ Recall finds the prompts in a project's code, shows them as a swimlane board, an
 
 - **Accuracy first.** A prompt is shown exactly as the program sends it, character for character. Never guess: anything that can't be read exactly is marked, with the reason. Never skip a call silently.
 - **Never write into a scanned project,** except the user's own saved edits into existing files. No caches, reports or temp files there, and no git commands that change anything.
-- **Data lives in `%APPDATA%\Recall` only.** Never touch other apps' data folders.
-- User-facing text is short, plain sentences, and names the product "Recall".
+- **Data lives in `%APPDATA%\Iris` only.** Never touch other apps' data folders.
+- User-facing text is short, plain sentences, and names the product "Iris".
 
 ## Code style
 

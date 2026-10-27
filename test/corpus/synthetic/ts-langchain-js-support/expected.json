@@ -1,0 +1,69 @@
+{
+  "product": {
+    "name": "Brightdesk Support Bot",
+    "tagline": "LangChain.js and LangGraph.js support tooling for a property-management help desk: ticket triage, tenant reply drafts and a ReAct agent with lease and work-order tools."
+  },
+  "calls": [
+    {
+      "file": "src/agent.ts",
+      "line": 30,
+      "api": "langgraph.createReactAgent",
+      "status": "complete",
+      "contains": [
+        "[system|prompt]\nYou are Brightdesk's assistant for property managers. You can look up leases and open maintenance work orders.",
+        "Mark a work order urgent only for leaks, no heat, no water, broken locks or anything unsafe.\nNever change rent, deposits or lease dates; tell the manager to do that in the Leases screen."
+      ]
+    },
+    {
+      "file": "src/chains/kb.ts",
+      "line": 18,
+      "api": "langchain.chat_model.invoke",
+      "status": "partial",
+      "contains": [
+        "[user|arg0]\nHere are the subjects of last week's tenant tickets, one per line. List the five most common questions that a help-center article could answer, most frequent first, as a numbered list.\n\n"
+      ]
+    },
+    {
+      "file": "src/prompts.ts",
+      "line": 3,
+      "api": "langchain.ChatPromptTemplate.fromMessages",
+      "status": "complete",
+      "contains": [
+        "[system|arg0[0].content]\nYou triage support tickets for Brightdesk, a help desk used by property managers and their tenants.",
+        "Urgency is \"high\" only when a tenant is locked out, there is a leak, no heat or a fire risk, or rent payments are failing for many tenants.",
+        "Answer with JSON only. Example: {\"category\": \"maintenance\", \"urgency\": \"high\", \"needsHuman\": true}",
+        "[user|arg0[1].content]\nUnit: {{unit}}\nSubject: {{subject}}\n\n{{body}}"
+      ]
+    },
+    {
+      "file": "src/prompts.ts",
+      "line": 15,
+      "api": "langchain.PromptTemplate.fromTemplate",
+      "status": "complete",
+      "contains": [
+        "[template|arg0]\nRewrite the tenant question below as a short search query for the Brightdesk help center. Use at most eight words and keep product names as written.\n\nQuestion: {{question}}\nSearch query:"
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 27,
+      "api": "langchain.chat_model.invoke",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[system|arg0[0].content]\nYou write replies to tenants on behalf of their property manager, using Brightdesk.",
+        "Use only the help-center articles you are given for policies, fees and deadlines. If they do not cover the question, say the property manager will reply within one business day.",
+        "[system|arg0[1].content]\nHelp-center articles you may use:\n\n",
+        "[user|arg0[2].content]\nTenant: "
+      ]
+    },
+    {
+      "file": "src/server.ts",
+      "line": 32,
+      "api": "langchain.agent.invoke",
+      "kind": "wrapper",
+      "status": "unresolved"
+    }
+  ],
+  "issues": []
+}

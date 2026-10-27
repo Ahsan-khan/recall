@@ -1,0 +1,24 @@
+{
+  "product": {
+    "name": "Fernleaf Notes",
+    "tagline": "Note apps for every platform; most of the AI code is in languages Iris doesn't read, and each such file is flagged."
+  },
+  "calls": [
+    {
+      "file": "scripts/eval_summary.py",
+      "line": 29,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "contains": [
+        "You grade a three-bullet summary of a note. Answer PASS if every bullet is supported by the note and no name or date was changed, otherwise FAIL."
+      ]
+    }
+  ],
+  "issues": [
+    { "file": "android/app/src/main/java/com/fernleaf/notes/TagSuggester.kt", "line": 18, "kind": "unsupported" },
+    { "file": "desktop/NotesApp/Rewriter.cs", "line": 4, "kind": "unsupported" },
+    { "file": "gateway/main.go", "line": 8, "kind": "unsupported" },
+    { "file": "ios/Notes/TitleWriter.swift", "line": 2, "kind": "unsupported" },
+    { "file": "web/src/components/TitleHint.vue", "line": 8, "kind": "unsupported" }
+  ]
+}

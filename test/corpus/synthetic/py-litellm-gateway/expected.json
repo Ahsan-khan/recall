@@ -1,0 +1,62 @@
+{
+  "product": {
+    "name": "Switchyard",
+    "tagline": "The support team's model gateway: ticket triage, reply drafts and queue updates through LiteLLM, and personal-data redaction on a local Ollama model."
+  },
+  "calls": [
+    {
+      "file": "gateway.py",
+      "line": 63,
+      "api": "litellm.completion",
+      "status": "complete",
+      "contains": [
+        "You write the morning update on the support queue for team leads. Use three sentences at most, and lead with the number that changed most since yesterday. Do not use bullet points or headings.",
+        "Tickets triaged today, by category: {{counts['today']}}\nYesterday: {{counts['yesterday']}}"
+      ]
+    },
+    {
+      "file": "local_models.py",
+      "line": 29,
+      "api": "ollama.chat",
+      "status": "complete",
+      "contains": [
+        "This is a warm-up request. Reply with the single word ready."
+      ]
+    },
+    {
+      "file": "server.py",
+      "line": 34,
+      "api": "litellm.completion",
+      "status": "complete",
+      "contains": [
+        "# Ticket triage\n\nYou sort incoming support tickets for the Switchyard support team.\n\nRead the ticket and answer with one JSON object:\n{\"category\": \"...\", \"urgency\": \"...\", \"language\": \"...\", \"summary\": \"...\"}\n",
+        "- urgency: \"high\" when the customer cannot work at all or names a deadline today, \"low\" for questions and ideas, otherwise \"normal\".",
+        "Never copy the customer's email address, phone number or payment details into the summary.\n",
+        "Subject: {{ticket.subject}}\n\n{{ticket.body}}"
+      ]
+    },
+    {
+      "file": "server.py",
+      "line": 41,
+      "api": "litellm.completion",
+      "status": "complete",
+      "contains": [
+        "You draft first replies to support tickets. An agent reads and edits every draft before it is sent.\n\nRules:\n1. Answer the customer's question in the first two sentences.",
+        "2. If you need information you do not have, write [AGENT: what to check] instead of guessing.\n3. Never promise refunds, credits or release dates.\n4. Keep it under 150 words and sign off with \"The Switchyard team\".\n",
+        "Customer: {{req.customer_name}}\n\nTicket:\n{{req.body}}\n\nDraft the reply."
+      ]
+    },
+    {
+      "file": "server.py",
+      "line": 46,
+      "api": "ollama.chat",
+      "status": "complete",
+      "contains": [
+        "Rewrite the text you are given with personal data replaced by tags.\nReplace names with [NAME], email addresses with [EMAIL], phone numbers with [PHONE], street addresses with [ADDRESS] and card or bank numbers with [ACCOUNT].",
+        "Keep everything else exactly as written, including typos, line breaks and punctuation.\nReturn only the rewritten text, with no notes before or after it.\n",
+        "{{req.text}}"
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -1,4 +1,4 @@
-/* Recall renderer: the workflow map, the prompt panel, editing in place, Claude's check
+/* Iris renderer: the workflow map, the prompt panel, editing in place, Claude's check
  * and Settings.
  *
  * A classic script (the page is sandboxed: no Node, no modules, no network). Everything it
@@ -90,7 +90,7 @@
 
   // ---------------------------------------------------------------- wording
   function readonlyWhy(seg, piece) {
-    if (!seg.editable) return sentence(seg.readonlyReason || 'Recall can’t write this text back exactly');
+    if (!seg.editable) return sentence(seg.readonlyReason || 'Iris can’t write this text back exactly');
     if (!seg.source || !seg.source.literal) return 'The scanner didn’t say where this text is written in the code.';
     if (piece && piece.locked) return sentence(piece.locked);
     if (fileChanged(seg.source.file)) return `${seg.source.file} changed since the scan. Scan again to edit this text.`;
@@ -245,7 +245,7 @@
       ? `<div class="recents"><h2>Recent</h2>${recents.map((r) => `<button class="recent" data-act="open-recent" data-root="${esc(r.root)}"${r.missing ? ' disabled' : ''} title="${esc(r.root)}"><span class="rn">${esc(r.name || L.projectName(r.root))}</span><code class="rp">${esc(r.root)}</code><span class="rw">${esc(r.missing ? 'folder not found' : L.timeAgo(r.lastScan))}</span></button>`).join('')}</div>`
       : '';
     return `<div class="start"><div class="start-mark" aria-hidden="true">{ }</div><h1>Open a project folder</h1>
-      <p>Recall finds the prompts your code sends to AI and maps how they are organized. Nothing in your project is changed until you save an edit.</p>
+      <p>Iris finds the prompts your code sends to AI and maps how they are organized. Nothing in your project is changed until you save an edit.</p>
       <button class="btn primary big" id="open-folder" data-act="open-folder">Open a project folder <kbd>Ctrl O</kbd></button>${list}</div>`;
   }
   function MapView() {
@@ -253,7 +253,7 @@
     if (!S.model.items.length) {
       const files = S.inv && S.inv.stats ? S.inv.stats.files : 0;
       return `<div class="start"><div class="start-mark" aria-hidden="true">{ }</div><h1>No prompts found</h1>
-        <p>Recall read ${plural(files || 0, 'file')} in ${esc(projectName())} and found no code that sends a prompt to an AI model.</p>
+        <p>Iris read ${plural(files || 0, 'file')} in ${esc(projectName())} and found no code that sends a prompt to an AI model. It reads Python, JavaScript and TypeScript.</p>
         <div class="start-acts"><button class="btn big" data-act="scan">Scan again</button><button class="btn big" data-act="open-folder">Open another folder…</button></div></div>`;
     }
     return `<div class="scroller" id="scroller">${Board()}</div><div class="edge-r" aria-hidden="true"></div>${Stats()}`;
@@ -499,7 +499,7 @@
       }
       for (const p of f.fallbacks) {
         // the code can't be previewed exactly here, so show the text the program will send (lines of the text, not of the file)
-        body += `<p class="df-note">Recall works out the exact code for this change when you save${p.source.line ? ` (the text starts on line ${p.source.line})` : ''}. The text your program will send:</p>`;
+        body += `<p class="df-note">Iris works out the exact code for this change when you save${p.source.line ? ` (the text starts on line ${p.source.line})` : ''}. The text your program will send:</p>`;
         for (const h of M.hunksOf(L.lineDiff(p.original.split('\n'), p.value.split('\n'), 1), 2)) {
           for (const r of h.rows) {
             const cls = r.type === 'del' ? 'del' : r.type === 'add' ? 'add' : 'ctx';
@@ -561,7 +561,7 @@
     }
     return `${head}<p class="cmp-lead">${esc(L.differenceWords(c.verification, scanner, claude))}</p>
       <div class="cmp">
-        <div class="cmp-c"><div class="cmp-h"><b>Recall read</b><span>exactly what is in your file</span></div><div class="ed-surf">${a}</div></div>
+        <div class="cmp-c"><div class="cmp-h"><b>Iris read</b><span>exactly what is in your file</span></div><div class="ed-surf">${a}</div></div>
         <div class="cmp-c"><div class="cmp-h"><b>Claude read</b><span>an independent second reading</span></div><div class="ed-surf">${b}</div></div>
       </div>
       <p class="cmp-q">If Claude’s reading is what you meant, the code may need a fix. If not, nothing needs to change.</p>`;
@@ -1126,7 +1126,7 @@
     const s = S.settings;
     const words = L.keyWords(s);
     const tone = bad ? 'bad' : done ? 'ok' : words.tone;
-    const folder = rc && rc.platform === 'win32' ? '<code>%APPDATA%\\Recall</code>' : 'Recall’s own data folder';
+    const folder = rc && rc.platform === 'win32' ? '<code>%APPDATA%\\Iris</code>' : 'Iris’s own data folder';
     const typed = $('#api-key') ? $('#api-key').value : '';
     box.innerHTML = `<div class="sh-h"><h2 id="sh-t">Settings</h2><span class="gap"></span><button class="x" data-act="sheet-close" aria-label="Close (Esc)"><kbd>Esc</kbd></button></div>
       <section class="sh-s"><h3>Claude’s check</h3>
@@ -1141,7 +1141,7 @@
         <div class="seg" role="radiogroup" aria-label="Theme">${THEMES.map((t) => `<button role="radio" aria-checked="${s.theme === t}" class="${s.theme === t ? 'on' : ''}" data-act="set-theme" data-theme="${t}"><i class="sw-${t}" aria-hidden="true"></i>${THEME_NAMES[t]}<kbd>Alt ${THEME_KEYS[t]}</kbd></button>`).join('')}</div>
       </section>
       <section class="sh-s"><h3>Your data</h3>
-        <p class="sh-p">Settings, recent projects and Claude’s results are kept in ${folder} on this computer. The key is stored encrypted and never shown in this window. Recall never creates files in your project; the only change it makes is your own Save.</p>
+        <p class="sh-p">Settings, recent projects and Claude’s results are kept in ${folder} on this computer. The key is stored encrypted and never shown in this window. Iris never creates files in your project; the only change it makes is your own Save.</p>
       </section>`;
     if (typed) $('#api-key').value = typed;
     $('#key-save').disabled = !$('#api-key').value.trim();
@@ -1314,7 +1314,7 @@
   async function boot() {
     wire();
     if (!rc) {
-      $('#map').innerHTML = '<div class="start"><div class="start-mark" aria-hidden="true">{ }</div><h1>Recall can’t start</h1><p>Its bridge to your computer isn’t available, so it can’t open folders. Restart the app.</p></div>';
+      $('#map').innerHTML = '<div class="start"><div class="start-mark" aria-hidden="true">{ }</div><h1>Iris can’t start</h1><p>Its bridge to your computer isn’t available, so it can’t open folders. Restart the app.</p></div>';
       return;
     }
     try {
@@ -1327,7 +1327,7 @@
     render();
   }
 
-  root.RecallUI = {
+  root.IrisUI = {
     state: S, open, close, setTheme, showJump, review, openSettings, verify,
     compare: () => ACT.compare(),
     hover(id) {

@@ -1,0 +1,104 @@
+{
+  "product": {
+    "name": "Switchyard",
+    "tagline": "A plain Node service that sends each support-desk AI step to a different provider over raw HTTP with fetch and axios."
+  },
+  "calls": [
+    {
+      "file": "scripts/smoke.mjs",
+      "line": 6,
+      "api": "openai-compatible.http",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[system|body.messages[0].content]\nYou label incoming support messages for routing.\nReply with exactly one label from this list and nothing else: billing, bug, how-to, account, feedback, spam.\nIf a message fits two labels, pick the one that needs the faster reply.",
+        "[user|body.messages[1].content]\nI was charged twice for my March invoice and the second charge is still pending."
+      ]
+    },
+    {
+      "file": "scripts/smoke.mjs",
+      "line": 7,
+      "api": "ollama.http",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[system|body.messages[0].content]\nYou translate customer support replies. Keep the meaning, the tone and any product names exactly as written. Do not add greetings or sign-offs that are not in the original.",
+        "[user|body.messages[1].content]\nTranslate into German:\n\nYour replacement thermostat ships tomorrow. An agent will email the tracking number."
+      ]
+    },
+    {
+      "file": "src/providers/ollama.mjs",
+      "line": 10,
+      "api": "ollama.http",
+      "status": "complete",
+      "contains": [
+        "[user|body.messages[0].content]\nReply with the single word: ready"
+      ]
+    },
+    {
+      "file": "src/server.mjs",
+      "line": 48,
+      "api": "openai-compatible.http",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[system|body.messages[0].content]\nYou label incoming support messages for routing.\nReply with exactly one label from this list and nothing else: billing, bug, how-to, account, feedback, spam.\nIf a message fits two labels, pick the one that needs the faster reply."
+      ]
+    },
+    {
+      "file": "src/server.mjs",
+      "line": 49,
+      "api": "openai-compatible.http",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[system|body.messages[0].content]\nYou summarize support conversations for the Switchyard dashboard.",
+        "Write at most four sentences: the customer's problem, what was tried, what fixed it (or that nothing did), and any follow-up that was promised.\nDo not include names, email addresses or order numbers in the summary."
+      ]
+    },
+    {
+      "file": "src/server.mjs",
+      "line": 50,
+      "api": "openai-compatible.http",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[user|body.messages[0].content]\nWrite a title of at most six words for the support conversation below. Reply with the title only, without quotes.\n\n"
+      ]
+    },
+    {
+      "file": "src/server.mjs",
+      "line": 51,
+      "api": "openai-compatible.http",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[system|body.messages[0].content]\nFind every order number in the message. Order numbers look like SW- followed by six digits. Return JSON in the form {\"orders\": [\"SW-123456\"]}, with an empty list if there are none."
+      ]
+    },
+    {
+      "file": "src/server.mjs",
+      "line": 54,
+      "api": "openai.http",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "[system|body.messages[0].content]\nYou draft replies for support agents at a company that sells smart thermostats.",
+        "Never promise a refund, a replacement or a delivery date; say that an agent will confirm those.\nSign off with \"The Support Team\" and nothing after it.",
+        "[user|body.messages[1].content]\nTone: "
+      ]
+    },
+    {
+      "file": "src/server.mjs",
+      "line": 56,
+      "api": "ollama.http",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[system|body.messages[0].content]\nYou translate customer support replies. Keep the meaning, the tone and any product names exactly as written. Do not add greetings or sign-offs that are not in the original.",
+        "[user|body.messages[1].content]\nTranslate into "
+      ]
+    }
+  ],
+  "issues": []
+}

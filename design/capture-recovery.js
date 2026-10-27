@@ -8,7 +8,7 @@ const { app } = require('electron');
 const { scanProject } = require('../src/core');
 const H = require('../src/renderer/fixtures/ui-harness');
 
-app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'recall-recovery-ui-')));
+app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'iris-recovery-ui-')));
 app.disableHardwareAcceleration();
 app.on('window-all-closed', () => {});
 app.whenReady().then(async () => {
@@ -17,7 +17,7 @@ app.whenReady().then(async () => {
   const width = Number(process.argv[3]) || 1440;
   const height = width === 1280 ? 820 : 900;
   const inventory = await scanProject(root, { verify: false });
-  const snapshot = path.join(os.tmpdir(), `recall-recovery-${process.pid}.json`);
+  const snapshot = path.join(os.tmpdir(), `iris-recovery-${process.pid}.json`);
   fs.writeFileSync(snapshot, JSON.stringify({ root: path.resolve(root), name: path.basename(root), inventory }));
   let win;
   try {
@@ -30,7 +30,7 @@ app.whenReady().then(async () => {
     await H.shot(win, path.join(out, `board-${width}.png`));
     const selected = inventory.templates[0] || inventory.calls.find((c) => c.id === inventory.flows?.[0]?.steps[0]?.callIds[0]) || inventory.calls[0];
     if (selected) {
-      await H.js(win, `window.RecallUI.open(${JSON.stringify(selected.id)})`);
+      await H.js(win, `window.IrisUI.open(${JSON.stringify(selected.id)})`);
       await H.sleep(150);
       await H.shot(win, path.join(out, `panel-${width}.png`));
     }

@@ -1,0 +1,18 @@
+{
+  "name": "switchyard",
+  "version": "0.6.3",
+  "description": "Routes support-desk AI tasks to the cheapest provider that does them well.",
+  "private": true,
+  "type": "module",
+  "main": "src/server.mjs",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "axios": "1.12.2"
+  }
+}

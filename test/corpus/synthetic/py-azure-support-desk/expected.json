@@ -1,0 +1,54 @@
+{
+  "product": {
+    "name": "Northwind Support Desk",
+    "tagline": "A ticket webhook on Azure OpenAI that sorts each ticket, drafts a first reply and writes hand-off notes for urgent ones."
+  },
+  "calls": [
+    {
+      "file": "desk/api.py",
+      "line": 24,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You sort incoming support tickets for Northwind Appliances.\nPick exactly one category: delivery, repair, warranty, billing, account or other.\nRepair means the appliance is faulty now; warranty means the customer is asking what is covered.\nAnswer with the category name only, in lowercase.",
+        "Subject: {{ticket.subject}}\n\n{{ticket.body}}\n\nCategory:"
+      ]
+    },
+    {
+      "file": "desk/api.py",
+      "line": 26,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "partial",
+      "contains": [
+        "Customer: {{ticket.customer_name}}\nAppliance: {{ticket.appliance}}\nSubject: {{ticket.subject}}\n\n{{ticket.body}}"
+      ]
+    },
+    {
+      "file": "desk/api.py",
+      "line": 29,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You write internal hand-off notes for Northwind's second-line engineers.\nSummarise the fault, what the customer already tried and the appliance model in under 120 words.\n",
+        "Flag any risk to safety, such as a gas smell, sparks or water near a socket, on the first line.\nUse plain sentences, with no greeting and no sign-off.",
+        "Ticket {{ticket.external_id}} from {{ticket.customer_name}}\nAppliance: {{ticket.appliance}}\n\n{{ticket.body}}"
+      ]
+    },
+    {
+      "file": "desk/cli.py",
+      "line": 9,
+      "api": "openai.chat.completions.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "Answer with the category name only, in lowercase.",
+        "Subject: Dishwasher leaking\n\nThere is water on the kitchen floor after every cycle. It is a DW-450, about two years old.\n\nCategory:"
+      ],
+      "render": "[system|messages[0].content]\nYou sort incoming support tickets for Northwind Appliances.\nPick exactly one category: delivery, repair, warranty, billing, account or other.\nRepair means the appliance is faulty now; warranty means the customer is asking what is covered.\nAnswer with the category name only, in lowercase.\n---\n[user|messages[1].content]\nSubject: Dishwasher leaking\n\nThere is water on the kitchen floor after every cycle. It is a DW-450, about two years old.\n\nCategory:"
+    }
+  ],
+  "issues": []
+}

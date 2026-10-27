@@ -1,0 +1,64 @@
+{
+  "product": {
+    "name": "Acme Dispatch",
+    "tagline": "A pnpm monorepo for field-service dispatch: an Express API on the Anthropic SDK and a Next.js site builder on the Vercel AI SDK, sharing one @acme/prompts package."
+  },
+  "calls": [
+    {
+      "file": "apps/api/src/jobs.ts",
+      "line": 29,
+      "api": "anthropic.messages.create",
+      "status": "partial",
+      "contains": [
+        "[system|system]\nYou write the morning note for a dispatcher about jobs that are past their promised arrival window.",
+        "Order the jobs from most to least late. Do not invent technician availability."
+      ]
+    },
+    {
+      "file": "apps/api/src/server.ts",
+      "line": 19,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[system|system]\nAcme Dispatch is scheduling software for heating, cooling and plumbing companies with 2 to 50 technicians.\nYou summarize a service job for the technician who is driving to it.",
+        "Then list the equipment on file with its model and age, and the last two visits in one line each.\nKeep it under 90 words. Technicians read this on a phone in the van.",
+        "[user|messages[0].content]\nCustomer report: "
+      ]
+    },
+    {
+      "file": "apps/api/src/server.ts",
+      "line": 26,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[system|system]\nYou draft text-message replies from a heating and cooling company to its customers.",
+        "tell them to call the emergency number right away.\nKeep it under 300 characters. No emoji, and no links unless the customer asked for one. Sign with the company name only.",
+        "[user|messages[0].content]\nCustomer text: {{req.body.Body}}\nTechnician ETA: "
+      ]
+    },
+    {
+      "file": "apps/web/app/api/service-page/route.ts",
+      "line": 14,
+      "api": "vercel.generateText",
+      "status": "complete",
+      "contains": [
+        "[system|system]\nYou write the service pages on the websites of Acme Dispatch customers.",
+        "Never quote prices, promise same-day service, or mention equipment brands the company does not service.",
+        "[user|prompt]\nService: "
+      ]
+    },
+    {
+      "file": "apps/web/app/api/service-page/route.ts",
+      "line": 19,
+      "api": "vercel.generateText",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "[user|prompt]\nWrite a meta description of at most 155 characters for this service page. Mention the town once. Reply with the description only.\n\nService: "
+      ]
+    }
+  ],
+  "issues": []
+}

@@ -418,7 +418,7 @@ test('imports: relative paths, index files, extensions, a .js specifier for a .t
     assert.equal(seg.editable, true);
   }
   const missing = await scan({ 'a.ts': use('./nope', 'S') });
-  assert.equal(only(missing).prompt.parts[0].segments[0].reason, "imported from a file Recall can't find");
+  assert.equal(only(missing).prompt.parts[0].segments[0].reason, "imported from a file Iris can't find");
 });
 
 test('imports: tsconfig paths and baseUrl, with extends', async () => {
@@ -505,7 +505,7 @@ test('text files: a path relative to the folder the app runs in is the scanned f
 test('text files: missing, read as bytes, a BOM, and fs.promises (awaited or not)', async () => {
   const pre = "import fs from 'fs';\n";
   const missing = await scan({ 'a.ts': pre + sys("fs.readFileSync('nope.md', 'utf8')") });
-  assert.equal(only(missing).prompt.parts[0].segments[0].reason, "read from a file Recall can't locate");
+  assert.equal(only(missing).prompt.parts[0].segments[0].reason, "read from a file Iris can't locate");
   const bytes = await scan({ 'a.ts': pre + sys("fs.readFileSync('p.md')"), 'p.md': 'x' });
   assert.match(only(bytes).prompt.parts[0].segments[0].reason, /bytes/);
   const str = await scan({ 'a.ts': pre + sys("fs.readFileSync('p.md').toString()"), 'p.md': 'x' });

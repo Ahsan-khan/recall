@@ -21,9 +21,9 @@ const sha = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The owner's environment must not leak into these tests.
-const savedEnv = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, RECALL_DATA_DIR: process.env.RECALL_DATA_DIR };
+const savedEnv = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, IRIS_DATA_DIR: process.env.IRIS_DATA_DIR };
 delete process.env.ANTHROPIC_API_KEY;
-delete process.env.RECALL_DATA_DIR;
+delete process.env.IRIS_DATA_DIR;
 
 // ------------------------------------------------------------------------------------------------
 // A fake core (scan, edit, verify). A value starting with "RO:" is read-only.
@@ -312,15 +312,57 @@ function storedInventory(ctx, root) {
 
 test('start pins the data folder, names the app, enables the sandbox and takes the lock', async () => {
   const ctx = await boot();
-  assert.deepEqual(ctx.log.setPath, [['userData', path.join(ctx.appData, 'Recall')]]);
-  assert.equal(ctx.log.name, 'Recall');
+  assert.deepEqual(ctx.log.setPath, [['userData', path.join(ctx.appData, 'Iris')]]);
+  assert.equal(ctx.log.name, 'Iris');
   assert.equal(ctx.log.enableSandbox, 1);
-  if (IS_WIN) assert.equal(ctx.log.appUserModelId, 'com.akhan.recall');
-  assert.equal(ctx.started.internals.cacheDir, path.join(ctx.appData, 'Recall', 'verify-cache'));
+  if (IS_WIN) assert.equal(ctx.log.appUserModelId, 'com.akhan.iris');
+  assert.equal(ctx.started.internals.cacheDir, path.join(ctx.appData, 'Iris', 'verify-cache'));
   for (const other of ['recaller', 'recaller code']) {
     assert.ok(!ctx.started.internals.userData.toLowerCase().endsWith(path.join('appdata', 'roaming', other)), 'never a Recaller data folder');
   }
   if (process.platform !== 'darwin') assert.deepEqual(ctx.log.menus, [null]);
+});
+
+test('the first start as Iris copies the old Recall settings, key state and check cache once', async () => {
+  const appData = fs.mkdtempSync(path.join(tmp, 'appdata-'));
+  const old = path.join(appData, 'Recall');
+  fs.mkdirSync(path.join(old, 'verify-cache'), { recursive: true });
+  fs.mkdirSync(path.join(old, 'Cache'), { recursive: true });
+  fs.writeFileSync(path.join(old, 'settings.json'), JSON.stringify({ theme: 'nord', recentProjects: [] }));
+  fs.writeFileSync(path.join(old, 'Local State'), '{"os_crypt":{}}');
+  fs.writeFileSync(path.join(old, 'verify-cache', 'abc.json'), '{}');
+  fs.writeFileSync(path.join(old, 'Cache', 'data_0'), 'chromium cache');
+  const ctx = await boot({ appData });
+  const now = path.join(appData, 'Iris');
+  assert.equal(ctx.started.internals.userData, now);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(now, 'settings.json'), 'utf8')).theme, 'nord');
+  assert.equal(fs.readFileSync(path.join(now, 'Local State'), 'utf8'), '{"os_crypt":{}}');
+  assert.ok(fs.existsSync(path.join(now, 'verify-cache', 'abc.json')));
+  assert.ok(!fs.existsSync(path.join(now, 'Cache')), "Chromium's own cache is not copied");
+  assert.ok(fs.existsSync(path.join(old, 'settings.json')), 'the old folder is left as it was');
+  // once the new folder exists, nothing is copied again
+  fs.writeFileSync(path.join(old, 'settings.json'), JSON.stringify({ theme: 'royal' }));
+  assert.deepEqual(_test.carryOldData(old, now), []);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(now, 'settings.json'), 'utf8')).theme, 'nord');
+  // no old folder: nothing happens
+  const fresh = fs.mkdtempSync(path.join(tmp, 'appdata-'));
+  assert.deepEqual(_test.carryOldData(path.join(fresh, 'Recall'), path.join(fresh, 'Iris')), []);
+  assert.ok(!fs.existsSync(path.join(fresh, 'Iris')));
+});
+
+test('IRIS_DATA_DIR never copies the old Recall data', async () => {
+  const appData = fs.mkdtempSync(path.join(tmp, 'appdata-'));
+  fs.mkdirSync(path.join(appData, 'Recall'));
+  fs.writeFileSync(path.join(appData, 'Recall', 'settings.json'), '{}');
+  const dev = path.join(tmp, 'dev-data-nocopy');
+  process.env.IRIS_DATA_DIR = dev;
+  try {
+    await boot({ appData });
+    assert.ok(!fs.existsSync(path.join(dev, 'settings.json')) || fs.readFileSync(path.join(dev, 'settings.json'), 'utf8') !== '{}');
+    assert.ok(!fs.existsSync(path.join(appData, 'Iris')));
+  } finally {
+    delete process.env.IRIS_DATA_DIR;
+  }
 });
 
 test('a second instance quits at once and registers nothing', async () => {
@@ -333,16 +375,16 @@ test('a second instance quits at once and registers nothing', async () => {
   assert.equal(mock.windows.length, 0);
 });
 
-test('RECALL_DATA_DIR moves the data folder in development only', async () => {
+test('IRIS_DATA_DIR moves the data folder in development only', async () => {
   const dev = path.join(tmp, 'dev-data');
-  process.env.RECALL_DATA_DIR = dev;
+  process.env.IRIS_DATA_DIR = dev;
   try {
     const devCtx = await boot();
     assert.equal(devCtx.getUserData(), dev);
     const packaged = await boot({ isPackaged: true });
-    assert.equal(packaged.getUserData(), path.join(packaged.appData, 'Recall'));
+    assert.equal(packaged.getUserData(), path.join(packaged.appData, 'Iris'));
   } finally {
-    delete process.env.RECALL_DATA_DIR;
+    delete process.env.IRIS_DATA_DIR;
   }
 });
 
@@ -350,7 +392,7 @@ test('the window is isolated and sandboxed, with the hidden title bar and overla
   const ctx = await boot();
   assert.equal(ctx.windows.length, 1);
   const o = ctx.win().options;
-  assert.equal(o.title, 'Recall');
+  assert.equal(o.title, 'Iris');
   assert.equal(o.show, false);
   assert.equal(o.titleBarStyle, 'hidden');
   if (process.platform !== 'darwin') assert.deepEqual(o.titleBarOverlay, { color: '#f5f3ee', symbolColor: '#33282b', height: 60 });
@@ -729,7 +771,7 @@ test('saveEdits refuses a file that is a link, also where links need special rig
   } finally {
     fs.lstatSync = realLstat;
   }
-  assert.deepEqual(reply, { ok: false, code: 'LINKED_FILE', message: 'a.py is a link to another file. Recall only saves into real files.' });
+  assert.deepEqual(reply, { ok: false, code: 'LINKED_FILE', message: 'a.py is a link to another file. Iris only saves into real files.' });
   assert.equal(fs.readFileSync(target, 'utf8'), 'x = "hello"\n');
 });
 
@@ -884,14 +926,14 @@ test('without OS encryption the key is kept for this session only, never written
   const s = await ctx.value('rc:set-settings', { apiKey: KEY });
   assert.equal(s.hasKey, true);
   assert.equal(s.keySource, 'session');
-  assert.match(s.keyProblem, /only until Recall closes/);
+  assert.match(s.keyProblem, /only until Iris closes/);
   assert.ok(!fs.readFileSync(ctx.settingsFile, 'utf8').includes(KEY));
   assert.equal(JSON.parse(fs.readFileSync(ctx.settingsFile, 'utf8')).apiKey, null);
 });
 
 test('a saved key that cannot be decrypted is reported, not used', async () => {
   const appData = fs.mkdtempSync(path.join(tmp, 'appdata-'));
-  const dir = path.join(appData, 'Recall');
+  const dir = path.join(appData, 'Iris');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ apiKey: { enc: Buffer.from('garbage').toString('base64') } }));
   const ctx = await boot({ appData });

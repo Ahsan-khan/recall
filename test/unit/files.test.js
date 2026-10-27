@@ -892,7 +892,7 @@ test.describe('cli/scan.js', () => {
       issues: [{ file: 'old.py', line: 30, kind: 'possible-call', message: 'Looks like a prompt.' }],
     };
     const out = cli.formatSummary(inventory);
-    assert.match(out, /^Recall scan of C:\\proj\n4 source files read in 1\.2 s \(2 use AI\): 1 prompt \(0 complete, 1 partly built at runtime, 0 unresolved\), 1 issue\.\n/);
+    assert.match(out, /^Iris scan of C:\\proj\n4 source files read in 1\.2 s \(2 use AI\): 1 prompt \(0 complete, 1 partly built at runtime, 0 unresolved\), 1 issue\.\n/);
     assert.ok(out.includes([
       '[1] partial  support/extract.py:12  anthropic.messages.create  Extract fields',
       '    via ask (support/llm.py:3)',
@@ -923,7 +923,7 @@ test.describe('cli/scan.js', () => {
     assert.match(refused.text(), /inside the scanned folder/);
     const summary = sink();
     assert.equal(await cli.main([root], { stdout: summary, stderr: sink(), env: {} }), 0);
-    assert.match(summary.text(), /^Recall scan of /);
+    assert.match(summary.text(), /^Iris scan of /);
     assert.deepEqual(snapshot(root), before, 'nothing was written into the scanned folder');
   });
 

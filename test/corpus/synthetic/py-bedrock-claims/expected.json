@@ -1,0 +1,69 @@
+{
+  "product": {
+    "name": "ClaimDesk",
+    "tagline": "Claims intake for a small insurer: reads claim forms and writes adjuster summaries with Claude on Bedrock, flags fraud signals with Mistral and drafts decision letters with Cohere."
+  },
+  "calls": [
+    {
+      "file": "claims/api.py",
+      "line": 45,
+      "api": "aws-bedrock.converse",
+      "status": "complete",
+      "contains": [
+        "You read insurance claim forms and pull out the fields listed below.\nCopy every value exactly as it is written on the form, including spelling mistakes and units.",
+        "If a field is missing, blank or crossed out, return null for it. Never work out a value from other fields.\nReturn dates as YYYY-MM-DD. If the form gives only a month and a year, return null.",
+        "Fields:\n- policy_number: two letters, a dash and five digits, for example HX-22910.",
+        "- incident_type: one of water_damage, fire, theft, vehicle_collision, storm, other.",
+        "- police_report_number: only when a report number is written on the form.",
+        "<claim_form>\n{{body.form_text}}\n</claim_form>\n\nReturn one JSON object with exactly these fields."
+      ]
+    },
+    {
+      "file": "claims/api.py",
+      "line": 57,
+      "api": "cohere.chat",
+      "status": "complete",
+      "contains": [
+        "You draft decision letters to people who filed a claim with Harbor Mutual.\nWrite in plain, kind language that a twelve-year-old could follow.",
+        "State the decision in the first sentence, then explain each reason in its own short paragraph.",
+        "If the claim is denied or only partly paid, end with how to appeal: reply within 60 days or call 1-800-555-0142.\nNever mention internal checks, scores or the names of reviewers.",
+        "Claimant: {{body.claimant_name}}\nDecision: {{body.decision}}\n\nThe adjuster's reasons:\n{{body.adjuster_notes}}\n\nWrite the letter. Sign it \"Claims Team, Harbor Mutual\"."
+      ]
+    },
+    {
+      "file": "claims/fraud.py",
+      "line": 22,
+      "api": "mistral.chat.complete",
+      "status": "complete",
+      "contains": [
+        "You review new insurance claims for signals that the special investigations team should look at.\nYou do not decide whether a claim is fraudulent. You only list concrete signals you find in the claim.",
+        "Answer with one JSON object: {\"signals\": [{\"signal\": \"...\", \"quote\": \"...\"}], \"needs_review\": true or false}.",
+        "Quote the claimant's exact words for every signal. When you find none, return an empty list and false.",
+        "Claim {{claim.claim_id}} for policy {{claim.policy_number}}, filed {{claim.filed_at:%Y-%m-%d}}.\nIncident date on the form: {{claim.incident_date}}\nAmount claimed: {{claim.amount_claimed}}\n\nDescription from the claimant:\n{{claim.description}}"
+      ]
+    },
+    {
+      "file": "claims/summary.py",
+      "line": 14,
+      "api": "aws-bedrock.invoke_model",
+      "status": "complete",
+      "contains": [
+        "You write one-page claim summaries for Harbor Mutual adjusters.",
+        "Claim {{claim.claim_id}}, policy {{claim.policy_number}}.",
+        "Claimant's description:\n{{claim.description}}"
+      ]
+    },
+    {
+      "file": "tests/test_extract.py",
+      "line": 28,
+      "api": "aws-bedrock.converse",
+      "status": "complete",
+      "contains": [
+        "You read insurance claim forms and pull out the fields listed below.",
+        "- amount_claimed: the amount the claimant asks for, as a number with no currency symbol.",
+        "<claim_form>\nPolicy number: HX-22910\nName of claimant: Rosa Delgado\nDate of incident: 2026-08-14\nWhat happened: A pipe burst under the kitchen sink and flooded the floor.\nEstimated cost of repairs: 4,250.00 USD\n</claim_form>\n\nReturn one JSON object with exactly these fields."
+      ]
+    }
+  ],
+  "issues": []
+}

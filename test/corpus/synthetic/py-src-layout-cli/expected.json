@@ -1,0 +1,76 @@
+{
+  "product": {
+    "name": "briefly",
+    "tagline": "A command-line tool that turns meeting notes into a summary, action items or a follow-up email with Claude."
+  },
+  "calls": [
+    {
+      "file": "src/briefly/cli.py",
+      "line": 31,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "contains": [
+        "You summarize meeting notes for people who missed the meeting.\nStart with one sentence that says what the meeting was about and who was there.\nThen give at most five bullets, in this order:\n  - decisions: what was decided, and who decided it;\n  - numbers and dates: copy them exactly as they appear.\nNever add context from outside the notes.\nIf the notes are too short to summarize, say so in one sentence instead.\n---\n",
+        "<notes>\n{{notes}}\n</notes>"
+      ]
+    },
+    {
+      "file": "src/briefly/cli.py",
+      "line": 39,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "contains": [
+        "You pull action items out of meeting notes.\nList each action on its own line as: owner - task - due date.\nUse \"unassigned\" when no owner is named and \"no date\" when no deadline is given.\nOnly list tasks someone agreed to do. Ideas, wishes and open questions are not actions.\n---\n",
+        "<notes>\n{{notes}}\n</notes>"
+      ]
+    },
+    {
+      "file": "src/briefly/cli.py",
+      "line": 47,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "contains": [
+        "You write the follow-up email after a meeting, from the organizer to the people who attended.\nOpen with one sentence that thanks everyone and names the purpose of the meeting.",
+        "Keep it under 200 words and do not add anything that was not discussed.\n\nEnd with \"Thanks,\" on its own line and leave the name out: the sender adds it.\n---\n",
+        "<notes>\nSend it to {{recipients}}.\n\n{{notes}}\n</notes>"
+      ]
+    },
+    {
+      "file": "src/briefly/cli.py",
+      "line": 53,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "contains": [
+        "You summarize meeting notes for people who missed the meeting.",
+        "<notes>\nWeekly product sync, 14 October\nAttendees: Dana, Leo, Priya, Sam\n\n- Beta signups passed 1,200. Dana wants a waitlist email out before Friday.",
+        "- Sam asked whether we still need the old onboarding survey. No decision yet.\n\n</notes>"
+      ]
+    },
+    {
+      "file": "src/briefly/cli.py",
+      "line": 55,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "contains": [
+        "You pull action items out of meeting notes.",
+        "<notes>\nWeekly product sync, 14 October\nAttendees: Dana, Leo, Priya, Sam\n\n- Beta signups passed 1,200. Dana wants a waitlist email out before Friday.",
+        "- Sam asked whether we still need the old onboarding survey. No decision yet.\n\n</notes>"
+      ]
+    },
+    {
+      "file": "src/briefly/cli.py",
+      "line": 61,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou summarize meeting notes for people who missed the meeting.\nStart with one sentence that says what the meeting was about and who was there.\nThen give at most five bullets, in this order:\n  - decisions: what was decided, and who decided it;\n  - numbers and dates: copy them exactly as they appear.\nNever add context from outside the notes.\nIf the notes are too short to summarize, say so in one sentence instead.\n---\n[user|messages[0].content]\n<notes>\nAna booked the room for Thursday. Ben will bring the projector.\n</notes>"
+    },
+    {
+      "file": "tests/test_pipeline.py",
+      "line": 22,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "render": "[system|system]\nYou pull action items out of meeting notes.\nList each action on its own line as: owner - task - due date.\nUse \"unassigned\" when no owner is named and \"no date\" when no deadline is given.\nOnly list tasks someone agreed to do. Ideas, wishes and open questions are not actions.\n---\n[user|messages[0].content]\n<notes>\nPriya will book the venue by June 3. Maybe we try a new caterer.\n</notes>"
+    }
+  ],
+  "issues": []
+}

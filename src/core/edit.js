@@ -277,7 +277,7 @@ function readOriginal(target, opts) {
   try {
     decoded = files.decodeUtf8(bytes);
   } catch {
-    refuse(CODES.INVALID_INPUT, `${target.rel} is not UTF-8 text, so Recall can't edit it.`);
+    refuse(CODES.INVALID_INPUT, `${target.rel} is not UTF-8 text, so Iris can't edit it.`);
   }
   return { bytes, sha256, text: decoded.text, bom: decoded.bom, bomBytes: decoded.bom ? 3 : 0 };
 }
@@ -459,8 +459,8 @@ function readOccurrence(edit, where, target, original, helpers) {
 function checkLiteral(source, where, target, original) {
   const literal = source.literal;
   if (!isPlainObject(literal)) refuse(CODES.NOT_EDITABLE, `${where} has no string literal behind it, so it can't be edited.`);
-  if (literal.lang !== 'python' && literal.lang !== 'js') refuse(CODES.NOT_EDITABLE, `${where} is in a language Recall can't edit.`);
-  if (!model.LITERAL_KINDS.includes(literal.kind)) refuse(CODES.NOT_EDITABLE, `${where} is a kind of text Recall can't edit.`);
+  if (literal.lang !== 'python' && literal.lang !== 'js') refuse(CODES.NOT_EDITABLE, `${where} is in a language Iris can't edit.`);
+  if (!model.LITERAL_KINDS.includes(literal.kind)) refuse(CODES.NOT_EDITABLE, `${where} is a kind of text Iris can't edit.`);
   const { contentStart: cs, contentEnd: ce } = literal;
   const size = original.bytes.length;
   const fits = Number.isInteger(cs) && Number.isInteger(ce) && cs >= 0 && cs <= ce && ce <= size

@@ -1,0 +1,18 @@
+[project]
+name = "pip-tutor"
+version = "0.4.0"
+description = "Pip, a patient maths tutor for students aged 11 to 14."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "pydantic==2.10.4",
+    "openai==1.59.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.4", "httpx==0.28.1"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]

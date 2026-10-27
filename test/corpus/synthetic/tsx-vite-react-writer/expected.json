@@ -1,0 +1,102 @@
+{
+  "product": {
+    "name": "Inkling",
+    "tagline": "A browser writing assistant that rewrites, continues, titles and critiques drafts in a house style."
+  },
+  "calls": [
+    {
+      "file": "src/CritiquePanel.tsx",
+      "line": 36,
+      "api": "openai.chat.completions.create",
+      "status": "partial",
+      "contains": [
+        "Critique this draft. Start with the single biggest problem, then list at most four smaller ones.\n\n"
+      ]
+    },
+    {
+      "file": "src/Editor.tsx",
+      "line": 21,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "contains": [
+        "Write for a busy reader who is smart but new to the topic.",
+        "Rewrite this paragraph so it follows the house style. Keep every fact and the order of the ideas. Reply with the paragraph only.\n\n{{selection}}"
+      ],
+      "render": [
+        "[system|messages[0].content]",
+        "# Inkling house style",
+        "",
+        "Write for a busy reader who is smart but new to the topic.",
+        "",
+        "- Lead with the point. The first sentence of every paragraph says what the paragraph is about.",
+        "- Prefer short words and short sentences. Split any sentence longer than 25 words.",
+        "- Use the active voice unless the actor really does not matter.",
+        "- Cut filler such as \"very\", \"really\", \"in order to\" and \"it is important to note that\".",
+        "- Use numerals for 10 and above, and words for one to nine.",
+        "- Never use more than one exclamation mark in a whole piece.",
+        "",
+        "---",
+        "[user|messages[1].content]",
+        "Rewrite this paragraph so it follows the house style. Keep every fact and the order of the ideas. Reply with the paragraph only.",
+        "",
+        "{{selection}}"
+      ]
+    },
+    {
+      "file": "src/Editor.tsx",
+      "line": 45,
+      "api": "openai.chat.completions.create",
+      "status": "complete",
+      "contains": [
+        "You continue a draft that a writer has paused.\nWrite the next paragraph only, in the same voice, tense and person as the draft.\nDo not wrap up the piece or add a conclusion. Stop at a natural pause.\n\n# Inkling house style\n\n",
+        "Draft so far:\n\n{{draft}}"
+      ],
+      "render": [
+        "[system|messages[0].content]",
+        "You continue a draft that a writer has paused.",
+        "Write the next paragraph only, in the same voice, tense and person as the draft.",
+        "Do not wrap up the piece or add a conclusion. Stop at a natural pause.",
+        "",
+        "# Inkling house style",
+        "",
+        "Write for a busy reader who is smart but new to the topic.",
+        "",
+        "- Lead with the point. The first sentence of every paragraph says what the paragraph is about.",
+        "- Prefer short words and short sentences. Split any sentence longer than 25 words.",
+        "- Use the active voice unless the actor really does not matter.",
+        "- Cut filler such as \"very\", \"really\", \"in order to\" and \"it is important to note that\".",
+        "- Use numerals for 10 and above, and words for one to nine.",
+        "- Never use more than one exclamation mark in a whole piece.",
+        "",
+        "---",
+        "[user|messages[1].content]",
+        "Draft so far:",
+        "",
+        "{{draft}}"
+      ]
+    },
+    {
+      "file": "src/TitleIdeas.tsx",
+      "line": 20,
+      "api": "openai.responses.create",
+      "status": "complete",
+      "contains": [
+        "Suggest five titles for the article the user sends.\nEach title is under 60 characters and tells the reader what they will learn.\nNo colons, no questions, and no words like \"ultimate\" or \"definitive\".\nReturn one title per line, with no numbering and no quotes.",
+        "Article:\n\n{{draft}}"
+      ],
+      "render": [
+        "[instructions|instructions]",
+        "Suggest five titles for the article the user sends.",
+        "Each title is under 60 characters and tells the reader what they will learn.",
+        "No colons, no questions, and no words like \"ultimate\" or \"definitive\".",
+        "Return one title per line, with no numbering and no quotes.",
+        "---",
+        "[user|input]",
+        "Article:",
+        "",
+        "{{draft}}"
+      ]
+    }
+  ],
+  "issues": []
+}

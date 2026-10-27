@@ -117,10 +117,10 @@ class SlotReader {
       }
       const n = args.positional[key];
       if (!n) return { absent: true };
-      return { av: this.ev.expr(n, ctx), node: n };
+      return { av: this.ev.expr(n, ctx), node: n, ctx };
     }
     const kw = args.keywords.get(key);
-    if (kw) return { av: this.ev.expr(kw, ctx), node: kw };
+    if (kw) return { av: this.ev.expr(kw, ctx), node: kw, ctx };
     for (const s of args.kwSplats) {
       // Read this field independently: changing request['thinking'] does not change its
       // system/messages fields. The projection applies only to this exact expression node.
@@ -140,14 +140,47 @@ class SlotReader {
   }
 
   /** One step into a value: a dict key, a constructor's keyword argument, an attribute. */
+  /**
+   * The object a JSON string is made from, for a path that reads a member of it (Bedrock's
+   * `body=json.dumps({...})`): X for json.dumps(X), json.dumps(X).encode(...), or a local name
+   * assigned one of those once before. Null for anything else.
+   * @param {object} node
+   * @param {object} ctx
+   * @returns {{av: object, node: object, ctx: object}|null}
+   */
+  jsonObject(node, ctx) {
+    let n = node;
+    for (let i = 0; i < 4 && n; i++) {
+      if (n.type === 'identifier') { n = this.ev.assignedNode(n); continue; }
+      if (n.type === 'parenthesized_expression' && n.namedChildCount === 1) { n = n.namedChildren[0]; continue; }
+      if (n.type === 'call') {
+        const fn = n.childForFieldName('function');
+        if (fn && fn.type === 'attribute' && fn.childForFieldName('attribute').text === 'encode') { n = fn.childForFieldName('object'); continue; }
+      }
+      break;
+    }
+    if (!n || n.type !== 'call') return null;
+    const callee = this.ev.expr(n.childForFieldName('function'), ctx);
+    if (callee.k !== 'ext' || callee.qual !== 'json.dumps') return null;
+    const a = parseArgs(n.childForFieldName('arguments'));
+    const arg = a.positional[0];
+    if (!arg || arg.splat) return null;
+    return { av: this.ev.expr(arg, ctx), node: arg, ctx };
+  }
+
   step(cur, key) {
+    if (cur.ctx && cur.node && cur.av && cur.av.k !== 'dict') {
+      const json = this.jsonObject(cur.node, cur.ctx);
+      if (json) cur = json;
+    }
     const av = cur.av;
     switch (av.k) {
       case 'dict': {
         const r = this.ev.findDictValue(av, { v: key }, null);
         if (r.unknown) return { unknown: 'the dictionary is built at runtime', node: cur.node };
         if (r.missing) return { absent: true };
-        return { av: r.entry.av || this.ev.expr(r.entry.valueNode, r.entry.ctx || r.dict.ctx), node: r.entry.valueNode || cur.node };
+        const ectx = r.entry.ctx || r.dict.ctx;
+        return { av: r.entry.av || this.ev.expr(r.entry.valueNode, ectx), node: r.entry.valueNode || cur.node, ctx: ectx };
       }
       case 'call': {
         this.consume(av);
@@ -157,6 +190,8 @@ class SlotReader {
       case 'self': return { av: this.ev.getAttr(av, String(key), cur.node, this.ev.rootCtx()), node: cur.node };
       case 'param': return { av: { ...av, path: av.path + '.' + String(key) }, node: cur.node };
       case 'dyn': return { unknown: av.reason, node: cur.node };
+      // a member of a string built at runtime (a JSON body the scanner can't open)
+      case 'concat': return { unknown: 'a JSON string built at runtime', node: cur.node };
       default: return { absent: true };
     }
   }
@@ -210,7 +245,7 @@ class SlotReader {
     for (const v of this.slotValues(root, slot.arg)) {
       if (v.absent) continue;
       const roleWhenUnknown = slot.role || '*';
-      if (v.unknown) { parts.push({ slot: v.label, role: roleWhenUnknown, val: this.dynVal(v.node, v.unknown) }); continue; }
+      if (v.unknown) { parts.push({ slot: v.label, role: roleWhenUnknown, val: this.dynVal(v.node, v.unknown), unknownAt: v.node, unknownWhy: v.unknown }); continue; }
       if (slot.remoteReason) { parts.push({ slot: v.label, role: roleWhenUnknown === '*' ? (slot.textRole || '*') : roleWhenUnknown, val: this.dynVal(v.node, slot.remoteReason) }); continue; }
       parts.push(...this.byShape(slot, v, root));
     }
@@ -299,7 +334,7 @@ class SlotReader {
           const tv = t.entry.av || this.ev.expr(t.entry.valueNode, t.entry.ctx || iv.ctx);
           return this.ev.toVal(tv, t.entry.valueNode || node, ctx);
         }
-        return this.dynVal(node, type === null ? 'a content block Recall cannot read' : 'a text block built at runtime');
+        return this.dynVal(node, type === null ? 'a content block Iris cannot read' : 'a text block built at runtime');
       }
       const label = this.blockLabel.get(type) || type.replace(/_/g, ' ');
       return [V.phAtom({ expr: node.text, label, origin: 'concat', src: this.srcOf(node) })];
@@ -389,11 +424,16 @@ class SlotReader {
       return [{ slot: content, role, val: this.template(this.ev.toVal(cv, cn, ctx), slot, root, cn) }];
     }
     if (iv.k === 'str') return [{ slot: content, role: 'user', val: this.template(iv.val, slot, root, node) }];
-    if (iv.k === 'call') return this.messageCall(iv, node, itemLabel);
+    if (iv.k === 'call') return this.messageCall(iv, node, itemLabel, slot, root);
     return [{ slot: itemLabel, role: '*', val: this.ev.toVal(iv, node, ctx) }];
   }
 
-  messageCall(call, node, itemLabel) {
+  /**
+   * One message object written in a messages list. A LlamaIndex ChatMessage in a template's list
+   * (ChatPromptTemplate(message_templates=[...])) is a template: LlamaIndex fills each message's
+   * {variables}. LangChain message objects are never templates (their braces are text).
+   */
+  messageCall(call, node, itemLabel, slot = null, root = null) {
     const q = call.qual || '';
     const content = itemLabel + '.content';
     this.consume(call);
@@ -425,7 +465,9 @@ class SlotReader {
       if (c.absent) return [{ slot: content, role, val: [] }];
       if (c.unknown) return [{ slot: content, role, val: this.dynVal(c.node, c.unknown) }];
       if (c.av.k === 'list') return [{ slot: content, role, val: this.blocksVal(c.av, c.node) }];
-      return [{ slot: content, role, val: this.ev.toVal(c.av, c.node, call.ctx) }];
+      const val = this.ev.toVal(c.av, c.node, call.ctx);
+      if (slot && slot.templateVars && root && /^llama_index\./.test(q)) return [{ slot: content, role, val: this.template(val, slot, root, c.node) }];
+      return [{ slot: content, role, val }];
     }
     if (/(?:^|\.)Content$/.test(q)) {
       const rr = this.callArgOf(call, 'role', -1);
@@ -549,7 +591,7 @@ class SlotReader {
         expr: field.inner, label: labelForExpr(field.inner), origin: 'template-var',
         src: { mod: src.chunk.mod, start: src.start, end: src.end },
       })], this.ev.valueOpts());
-      return r.ok ? r.val : this.dynValFrom(node, 'a template Recall cannot read (' + r.reason + ')', val);
+      return r.ok ? r.val : this.dynValFrom(node, 'a template Iris cannot read (' + r.reason + ')', val);
     }
     if (format === 'mustache') {
       const r = V.splitFields(val, 'mustache', (field, src) => {
@@ -558,14 +600,14 @@ class SlotReader {
         }
         return [V.phAtom({ expr: field.inner, label: labelForExpr(field.inner), origin: 'template-var', src: { mod: src.chunk.mod, start: src.start, end: src.end } })];
       }, this.ev.valueOpts());
-      return r.ok ? r.val : this.dynValFrom(node, 'a template Recall cannot read (' + r.reason + ')', val);
+      return r.ok ? r.val : this.dynValFrom(node, 'a template Iris cannot read (' + r.reason + ')', val);
     }
     if (format !== 'f-string') return this.dynVal(node, 'a ' + format + ' template, filled in at runtime');
     const r = V.splitFields(val, 'template', (field, src) => [V.phAtom({
       expr: field.text, label: labelForExpr(field.arg + field.rest || field.text), origin: 'template-var',
       src: { mod: src.chunk.mod, start: src.start, end: src.end },
     })], this.ev.valueOpts());
-    return r.ok ? r.val : this.dynValFrom(node, 'a template Recall cannot read (' + r.reason + ')', val);
+    return r.ok ? r.val : this.dynValFrom(node, 'a template Iris cannot read (' + r.reason + ')', val);
   }
 
   // -------------------------------------------------------------------------------------------

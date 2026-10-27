@@ -314,7 +314,7 @@ function decodeLiteral(literal, content) {
     if (flags.bytes || flags.t) return { ok: false, reason: 'this kind of string does not hold text' };
     const decoded = decodeContent(content, { raw: flags.raw, fstring: flags.f });
     if (!decoded.ok) return decoded;
-    if (decoded.holes.length) return { ok: false, reason: 'it contains a named Unicode escape that Recall cannot read' };
+    if (decoded.holes.length) return { ok: false, reason: 'it contains a named Unicode escape that Iris cannot read' };
     value = decoded.value;
   }
   const transforms = literal.transforms || [];

@@ -15,7 +15,8 @@
  *   { k: 'ns', rel } | { k: 'module', rel }  a module namespace / CommonJS module object
  *   { k: 'pkg', pkg, spec, path }            something imported from a package
  *   { k: 'global', path }                    a global (process, JSON, String, fetch...)
- *   { k: 'param', decl, fn, fi, path, node, ctx }   a parameter no caller value is bound to
+ *   { k: 'param', decl, fn, fi, path, node, ctx, declFi? }   a parameter no caller value is bound to
+ *     (node is in fi; declFi, when set, is the file of decl)
  *   { k: 'tagfn', tag, options }             a configured tag (dedent.withOptions, outdent({...}))
  *   { k: 'file', rel, text, ... }            the content of a text file the code reads
  *   { k: 'promise', of }                     what an async function or fs.promises.readFile gives
@@ -374,7 +375,7 @@ class Evaluator {
       case 'undef':
       case 'missing': return [literalText('undefined', 'a missing value turned into text')];
       case 'param': {
-        const deps = [{ decl: v.decl, fn: v.fn, fi: v.fi }];
+        const deps = [{ decl: v.decl, fn: v.fn, fi: v.declFi || v.fi }];
         const pnode = v.node || node;
         const pfi = v.node ? v.fi : fi;
         return [{ type: 'placeholder', expr: pnode.getText(pfi.sf), origin: origin === 'template' || origin === 'bound' ? 'template' : 'param',
@@ -909,7 +910,8 @@ class Evaluator {
       }
     }
     const obj = this.evaluate(n.expression, this.deeper(ctx));
-    if (obj.k === 'param') return { ...obj, path: obj.path.concat([{ key }]), node: n };
+    // node and fi always belong together: the parameter may come from a caller in another file
+    if (obj.k === 'param') return { ...obj, path: obj.path.concat([{ key }]), node: n, fi: ctx.fi, ctx, declFi: obj.declFi || obj.fi };
     if (obj.k === 'global' && obj.path.join('.') === 'process' && key === 'env') return { k: 'env' };
     const v = this.getMember(obj, key, n, ctx);
     if (v.k === 'unknown' && !v.node) return { ...v, node: n, ctx };
@@ -951,7 +953,7 @@ class Evaluator {
       case 'class': return this.classMember(obj.node, key, node, obj.ctx, true);
       case 'enum': return this.enumMember(obj, key, node, ctx);
       case 'json': return jsonMember(obj, key);
-      case 'param': return { ...obj, path: obj.path.concat([{ key }]), node };
+      case 'param': return { ...obj, path: obj.path.concat([{ key }]), node, fi: ctx.fi, ctx, declFi: obj.declFi || obj.fi };
       case 'pkgCall':
       case 'pkgInst': return { k: 'pkgCall', pkg: obj.pkg, spec: obj.spec, path: (obj.path || []).concat([key]), node, ctx, reason: R.runtime };
       case 'str':

@@ -1,0 +1,57 @@
+{
+  "product": {
+    "name": "Docsmith",
+    "tagline": "Answers developer questions about the Parcelo shipping API from its docs."
+  },
+  "calls": [
+    {
+      "file": "docsqa/chains.py",
+      "line": 15,
+      "api": "langchain.ChatPromptTemplate.from_messages",
+      "status": "complete",
+      "contains": [
+        "You are Docsmith, the documentation assistant for the Parcelo shipping API.",
+        "You answer questions from developers who are integrating Parcelo into their own apps.",
+        "- Quote endpoint paths, parameter names and error codes exactly as the excerpts write them.",
+        "Developer question: {{question}}",
+        "Answer the question. End with the titles of the pages you used, one per line."
+      ]
+    },
+    {
+      "file": "docsqa/chains.py",
+      "line": 23,
+      "api": "langchain.PromptTemplate.from_template",
+      "status": "complete",
+      "render": "[template|arg0]\nHere is a conversation between a developer and the Parcelo docs assistant, followed by a follow-up question.\nRewrite the follow-up as one standalone question that makes sense without the conversation.\nKeep every endpoint name, parameter and error code the developer mentioned. Do not answer it.\n\nConversation:\n{{chat_history}}\n\nFollow-up question: {{question}}\n\nStandalone question:",
+      "contains": [
+        "Rewrite the follow-up as one standalone question that makes sense without the conversation.",
+        "Follow-up question: {{question}}"
+      ]
+    },
+    {
+      "file": "docsqa/routes.py",
+      "line": 37,
+      "api": "langchain.chat_model.invoke",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You review answers written by Docsmith, the Parcelo docs assistant, before they go into the public FAQ.",
+        "Reply with exactly one word on the first line: PASS, FIX or BLOCK.",
+        "- BLOCK: the answer invents an endpoint, shows a secret key, or answers a different question.",
+        "Give your verdict now."
+      ]
+    },
+    {
+      "file": "docsqa/routes.py",
+      "line": 43,
+      "api": "langchain.chat_model.invoke",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You write short glossary entries for the Parcelo developer docs. Each entry is two or three sentences: what the term means in Parcelo, where a developer meets it, and one common mistake to avoid. Use plain words and no marketing language.",
+        "Start with the term in bold."
+      ]
+    }
+  ],
+  "issues": []
+}

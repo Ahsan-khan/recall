@@ -102,7 +102,7 @@ class JsAnalyzer {
         this.issues.push(...issues);
         matched.push(...sites);
       } catch (err) {
-        this.issues.push({ file: rel, line: 1, kind: 'read-error', message: `Recall could not finish reading this file (${firstLine(err)}).` });
+        this.issues.push({ file: rel, line: 1, kind: 'read-error', message: `Iris could not finish reading this file (${firstLine(err)}).` });
       }
       if (i % 8 === 7) await tick();
     }
@@ -111,13 +111,14 @@ class JsAnalyzer {
       try {
         this.matcher.hostIssues(fi, this.hostsSeen, this.issues);
       } catch (err) {
-        this.issues.push({ file: fi.rel, line: 1, kind: 'read-error', message: `Recall could not finish checking this file (${firstLine(err)}).` });
+        this.issues.push({ file: fi.rel, line: 1, kind: 'read-error', message: `Iris could not finish checking this file (${firstLine(err)}).` });
       }
     }
     const calls = await this.callSites(matched, signal);
     // every JS/TS file, not only AI candidates: a workflow's entry often calls the AI steps from a
-    // file with no AI code of its own
-    const functions = collectFunctions(this.ev, this.ws, this.allFiles(), { signal });
+    // file with no AI code of its own. With no AI call there is no workflow to find, and on a big
+    // project the call graph is the slowest part of the scan, so it is skipped.
+    const functions = calls.length || !opts.skipIdleFunctions ? collectFunctions(this.ev, this.ws, this.allFiles(), { signal }) : [];
     try { progress({ phase: 'analyzing', done: files.length, total: files.length }); } catch { /* ignore */ }
     return { calls, issues: this.issues, filesAnalyzed: analyzed.length, functions };
   }
@@ -143,7 +144,7 @@ class JsAnalyzer {
         expanded = this.wrappers.expand(site, (s, ctx) => this.readSite(s, ctx), [], this.issues);
       } catch (err) {
         this.issues.push({ file: site.fi.rel, line: lineOf(site.fi, site.node), kind: 'read-error',
-          message: `Recall could not read this call's prompt (${firstLine(err)}).` });
+          message: `Iris could not read this call's prompt (${firstLine(err)}).` });
         continue;
       }
       for (const e of expanded) {
@@ -205,7 +206,7 @@ class JsAnalyzer {
 
   /**
    * The JSON body of an HTTP site (with the HTTP client it was matched with), read in the given
-   * context. A request with no body Recall can find is one dynamic piece.
+   * context. A request with no body Iris can find is one dynamic piece.
    * @param {object} site
    * @param {object} ctx
    * @returns {object}

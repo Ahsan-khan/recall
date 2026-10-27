@@ -1,0 +1,56 @@
+{
+  "product": {
+    "name": "Larder",
+    "tagline": "A Django recipe box that tags your recipes, suggests dinners from your pantry and plans your week."
+  },
+  "calls": [
+    {
+      "file": "recipes/services/ai.py",
+      "line": 65,
+      "api": "anthropic.messages.create",
+      "status": "complete",
+      "contains": [
+        "You share short, practical kitchen tips. Give one tip in at most two sentences, with no list and no preamble.",
+        "Give me today's tip. Make it about prep, storage or knife skills, not about one recipe."
+      ],
+      "render": "[system|system]\nYou share short, practical kitchen tips. Give one tip in at most two sentences, with no list and no preamble.\n---\n[user|messages[0].content]\nGive me today's tip. Make it about prep, storage or knife skills, not about one recipe."
+    },
+    {
+      "file": "recipes/signals.py",
+      "line": 20,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You tag recipes so they are easy to find in a recipe box app.\nReturn between three and six lowercase tags, separated by commas, with no other text.",
+        "Only add \"vegan\" or \"gluten-free\" when every ingredient in the list allows it.",
+        "Ingredients:"
+      ]
+    },
+    {
+      "file": "recipes/views.py",
+      "line": 45,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You are the kitchen assistant inside Larder, a recipe box for home cooks. Suggest dishes that use what the cook already has, and list any extra ingredients they would need to buy. Give quantities in grams and millilitres, with cups in brackets for baking. If an idea needs special equipment",
+        "I am cooking for {{servings}}. Give me three ideas for tonight."
+      ]
+    },
+    {
+      "file": "recipes/views.py",
+      "line": 53,
+      "api": "anthropic.messages.create",
+      "kind": "wrapper",
+      "status": "complete",
+      "contains": [
+        "You plan a week of dinners for a home cook who uses the Larder recipe app.",
+        "Respect the cook's diet in every dish. If the diet rules out a classic ingredient, use a common swap and say which one.\n\nAfter the plan, write a shopping list grouped by aisle: produce, dairy, meat and fish, dry goods, other.",
+        "Leave out salt, pepper, oil and anything the cook said they already have.\n"
+      ],
+      "render": "[system|system]\nYou plan a week of dinners for a home cook who uses the Larder recipe app.\nPlan exactly the number of dinners you are asked for, one per line, as \"Day: dish\".\nReuse ingredients across the week so little goes to waste, and keep weeknight dishes under 40 minutes.\nRespect the cook's diet in every dish. If the diet rules out a classic ingredient, use a common swap and say which one.\n\nAfter the plan, write a shopping list grouped by aisle: produce, dairy, meat and fish, dry goods, other.\nLeave out salt, pepper, oil and anything the cook said they already have.\n\n---\n[user|messages[0].content]\nPlan {{days}} dinners. My diet: {{request.user.profile.diet}}."
+    }
+  ],
+  "issues": []
+}

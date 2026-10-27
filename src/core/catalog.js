@@ -1072,8 +1072,14 @@ const PYTHON = [
     packages: ['boto3', 'aioboto3', 'botocore'],
     match: { methodChain: ['invoke_model'] },
     alsoMatch: [{ methodChain: ['invoke_model_with_response_stream'] }],
-    // The body is a JSON string in each model family's own format: one piece the code builds.
-    slots: [{ arg: 'body', role: 'user', shape: 'text' }],
+    // The body is a JSON string in each model family's own format, read when the code builds it
+    // with json.dumps({...}): Anthropic system + messages, Llama/Mistral prompt or messages, Titan inputText.
+    slots: [
+      { arg: 'body.system', role: 'system', shape: 'text-or-blocks' },
+      { arg: 'body.messages', role: '*', shape: 'messages' },
+      { arg: 'body.prompt', role: 'user', shape: 'text' },
+      { arg: 'body.inputText', role: 'user', shape: 'text' },
+    ],
     modelArg: 'modelId', requiresPackage: true, docs: DOCS.bedrock,
   },
 
@@ -1832,8 +1838,14 @@ const JAVASCRIPT = [
     packages: ['@aws-sdk/client-bedrock-runtime'],
     match: { construct: 'InvokeModelCommand' },
     alsoMatch: [{ construct: 'InvokeModelWithResponseStreamCommand' }],
-    // The body is a JSON string in each model family's own format: one piece the code builds.
-    slots: [{ arg: 'body', role: 'user', shape: 'text' }],
+    // The body is a JSON string in each model family's own format, read when the code builds it
+    // with JSON.stringify({...}): Anthropic system + messages, Llama/Mistral prompt or messages, Titan inputText.
+    slots: [
+      { arg: 'body.system', role: 'system', shape: 'text-or-blocks' },
+      { arg: 'body.messages', role: '*', shape: 'messages' },
+      { arg: 'body.prompt', role: 'user', shape: 'text' },
+      { arg: 'body.inputText', role: 'user', shape: 'text' },
+    ],
     modelArg: 'modelId', docs: DOCS.bedrock,
   },
 

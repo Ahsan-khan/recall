@@ -6,6 +6,8 @@ This folder is the long-term memory of **Recall**. It lets any person, AI agent 
 
 ## Start here: the state on 2026-10-22 (about 02:10 EDT, checked on disk)
 
+**Update, 2026-10-26:** The app is now **Iris** 0.3.0 (renamed from Recall at the owner's request; data folder `%APPDATA%Iris`, carried over from `%APPDATA%Recall` on first start). The scanner was fixed for "No prompts found" and tested on 30 synthetic codebases in `test/corpus/synthetic/`. Read `12_iris_rename_and_scanner_2026-10-26.md`. Not built, installed, committed or pushed.
+
 **Update, 2026-10-25:** Recall 0.2.2 is built and installed in `C:\Users\User\AppData\Local\Programs\recall` (NSIS, exit 0). It fixes prompt recovery in `rs-personality-lab` and adds the owner's approved Stone/burgundy workspace and AI-prompt return-arrow logo. The installed scanner recovers four source templates alongside 12 AI calls, with no parse/read errors. Read `11_recovery_and_redesign_2026-10-25.md` for the current UI and logic, and `notes/prompt-recovery-and-redesign-2026-10-25.md` for validation. Tests: 1027 passed, four skipped; all 231 corpus cases and 26 offscreen UI checks passed. Older UI/version descriptions below are historical.
 
 **Update, 2026-10-24 (current Windows account):** Built and installed Recall 0.2.1 from `C:\Users\User\Documents\GitHub\recall`. The NSIS installer succeeded and installed to `C:\Users\User\AppData\Local\Programs\recall`, with an uninstaller, a Windows Apps entry, and Desktop and Start menu shortcuts. The installer remains at `dist\Recall Setup 0.2.1.exe`. All 1012 active tests, 229 corpus cases, and 24 offscreen UI checks passed (4 tests skipped). The installed scanner also passed a sample scan. See `notes/build-install-2026-10-24.md`. The Ahsan paths and manual-install state below describe the earlier machine/account.
@@ -39,6 +41,7 @@ Read them all, in this order:
 | 10 | `08_user_messages_verbatim.md` | Every message the owner typed about this app, word for word, with times, and their multiple-choice answers |
 | 11 | `10_build_conversation_facts.md` | The raw fact sheet from the conversation that built Recall, kept as written. Where it differs from files 01 to 09 (for example the in-place update's date, or the install), those files are right |
 | 12 | `11_recovery_and_redesign_2026-10-25.md` | Current 0.2.2 prompt-recovery changes, approved Stone workspace and AI-prompt logo, tests and present-account paths; supersedes earlier UI/version descriptions |
+| 13 | `12_iris_rename_and_scanner_2026-10-26.md` | The rename to Iris 0.3.0, the scanner fixes behind "No prompts found", the 30 synthetic codebases and the other-language flags |
 
 Outside this folder, also know: `SPEC.md` (the build contract), `CLAUDE.md` (short rules for agents), `notes/` (one note per piece of work), `docs/research.md` (market and technical research) and `design/` (research, prototypes and capture tools).
 

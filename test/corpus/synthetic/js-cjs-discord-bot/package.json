@@ -1,0 +1,22 @@
+{
+  "name": "harbor-bot",
+  "version": "3.0.4",
+  "private": true,
+  "description": "The helper bot on a game studio's community Discord: answers FAQs, moderates, welcomes members and summarizes threads.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "3.840.0",
+    "@mistralai/mistralai": "1.7.2",
+    "cohere-ai": "7.17.1",
+    "discord.js": "14.21.0",
+    "dotenv": "16.5.0",
+    "openai": "5.8.2"
+  },
+  "devDependencies": {
+    "eslint": "9.29.0"
+  }
+}
