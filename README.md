@@ -62,6 +62,11 @@ This builds five small, made-up product repos in `Desktop\Iris samples` from `te
 
 ## Project layout
 
+Prompt Observatory is a separate local Qwen worker that researches new prompt patterns,
+challenges methods and saves synthetic test/evidence records for other agents. Current
+accepted findings guide Iris's AI discovery. See [setup and architecture](docs/prompt-observatory.md).
+Run `npm run research -- --help` for its queue, worker, audit and export commands.
+
 ```
 src/core/       the scanner, editor and second reader (plain Node; used by the app, the CLI and the tests)
   python/  js/  the Python (tree-sitter) and JavaScript/TypeScript (TypeScript compiler) analysers

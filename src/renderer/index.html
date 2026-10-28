@@ -8,6 +8,7 @@
   <title>Iris</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="workspace.css" />
+  <link rel="stylesheet" href="library.css" />
 </head>
 <body data-view="start">
   <aside class="sidebar" aria-label="Project navigation">
@@ -18,9 +19,11 @@
       <button class="side-open" data-act="open-folder">Open a project folder <span aria-hidden="true">↗</span></button>
     </div>
     <nav class="side-nav" aria-label="Prompts">
-      <button data-act="browse" data-browse="workflows" class="active"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3zM3 8h14M7 8v8"/></svg><span>Workflows</span><b id="nav-flows">0</b></button>
-      <button data-act="browse" data-browse="all"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h9"/></svg><span>All prompts</span><b id="nav-all">0</b></button>
-      <button data-act="browse" data-browse="sources" id="nav-sources" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h7l4 4v12H5zM12 2v5h4M8 11h5M8 14h5"/></svg><span>Source templates</span><b id="nav-templates">0</b></button>
+      <button data-act="browse" data-browse="overview" class="active"><span>Overview</span><b id="nav-overview">0</b></button>
+      <button data-act="browse" data-browse="all"><span>Prompt library</span><b id="nav-all">0</b></button>
+      <button data-act="browse" data-browse="workflows"><span>How they connect</span><b id="nav-flows">0</b></button>
+      <button data-act="browse" data-browse="details"><span>Review scan</span><b id="nav-details">0</b></button>
+      <button data-act="browse" data-browse="sources" id="nav-sources" class="aux-nav" hidden><span>Found in code</span><b id="nav-templates">0</b></button>
     </nav>
     <div class="side-note"><span>IN YOUR CODE</span><p>Your prompts stay exactly where you wrote them.</p></div>
     <div class="side-bottom">
@@ -38,6 +41,7 @@
       <span>Jump to a prompt</span><kbd>Ctrl K</kbd>
     </button>
     <div class="top-r">
+      <div class="zoom-control" role="group" aria-label="View size"><button type="button" data-act="zoom-out" aria-label="Make interface smaller" title="Smaller (Ctrl−)">−</button><button type="button" data-act="zoom-reset" id="zoom-value" aria-label="Reset view size to 100%" title="Reset to 100% (Ctrl0)">90%</button><button type="button" data-act="zoom-in" aria-label="Make interface larger" title="Larger (Ctrl+)">+</button></div>
       <span class="scanline" id="scanline" aria-live="polite"></span>
       <button class="btn quiet small" id="stop" data-act="cancel" hidden>Stop</button>
       <button class="btn primary" id="scan" data-act="scan" hidden>Scan project</button>
@@ -50,6 +54,7 @@
     <aside class="panel" id="panel" aria-label="Prompt" hidden></aside>
   </div>
   </div>
+  <div class="editor-backdrop" id="editor-backdrop" hidden aria-hidden="true"></div>
   <div class="tip" id="tip" role="tooltip" hidden></div>
   <p class="sr-only" id="live" aria-live="polite"></p>
 

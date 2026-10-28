@@ -34,7 +34,12 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function scanProject(root, { onProgress = () => {}, signal } = {}) {
+async function scanProject(root, { onProgress = () => {}, signal, discovery } = {}) {
+  if (fs.existsSync(path.join(root, 'discovery-options.flag'))) {
+    if (!discovery || discovery.enabled !== true || discovery.apiKey !== '${KEY}') throw new Error('fake discovery did not receive configured credentials');
+    if (!discovery.cacheDir || path.resolve(discovery.cacheDir).toLowerCase().startsWith(path.resolve(root).toLowerCase())) throw new Error('fake discovery cache is in the project');
+  }
+  if (fs.existsSync(path.join(root, 'disabled-discovery.flag')) && (!discovery || discovery.enabled !== false || discovery.apiKey !== undefined)) throw new Error('fake discovery was not disabled');
   if (fs.existsSync(path.join(root, 'slow.flag'))) {
     for (let i = 0; i < 300; i++) { if (signal && signal.aborted) { const e = new Error('aborted'); e.name = 'AbortError'; throw e; } await sleep(10); }
   }
@@ -193,6 +198,7 @@ function createElectron({ appData, encryption = true, lock = true, isPackaged = 
     reload() { this.reloads++; }
     toggleDevTools() { this.devtools = (this.devtools || 0) + 1; }
     replaceMisspelling() {}
+    setZoomFactor(value) { this.zoom = value; }
   }
 
   class FakeBrowserWindow extends EventEmitter {
@@ -528,6 +534,26 @@ test('scan returns the inventory, streams progress to the page and records lastS
   assert.equal(recent[0].lastScan, inventory.scannedAt);
 });
 
+test('Claude discovery defaults on, passes configured credentials only to the worker, and respects the saved opt-out', async () => {
+  const appData = fs.mkdtempSync(path.join(tmp, 'appdata-'));
+  const ctx = await boot({ appData });
+  assert.equal((await ctx.value('rc:get-settings')).discoveryOnScan, true);
+  await ctx.value('rc:set-settings', { apiKey: KEY });
+  const root = await ctx.open(makeProject({ 'a.py': 'x = "synthetic kite"\n', 'discovery-options.flag': '' }));
+  const inv = await ctx.value('rc:scan', root);
+  assert.equal(inv.calls.length, 1);
+  assert.ok(!JSON.stringify(inv).includes(KEY));
+  assert.ok(!JSON.stringify(ctx.win().webContents.sent).includes(KEY));
+  for (const discoveryOnScan of [null, 'true', 1, {}, []]) {
+    assert.equal((await ctx.invoke('rc:set-settings', { discoveryOnScan })).code, 'INVALID_INPUT');
+  }
+  await ctx.value('rc:set-settings', { discoveryOnScan: false });
+  const restarted = await boot({ appData });
+  assert.equal((await restarted.value('rc:get-settings')).discoveryOnScan, false);
+  const other = await restarted.open(makeProject({ 'a.py': 'x = "synthetic boat"\n', 'disabled-discovery.flag': '' }));
+  assert.equal((await restarted.value('rc:scan', other)).calls.length, 1);
+});
+
 test('cancelScan stops a running scan with a plain message', async () => {
   const ctx = await boot();
   const root = await ctx.open(makeProject({ 'slow.flag': '', 'a.py': 'x = "hi"\n' }));
@@ -565,7 +591,7 @@ test('recent projects survive a restart and stay allowed; a corrupt settings fil
   fs.writeFileSync(third.settingsFile, '{ not json');
   fs.writeFileSync(third.settingsFile + '.bak', '[]');
   const fourth = await boot({ appData });
-  assert.deepEqual(await fourth.value('rc:get-settings'), { hasKey: false, keySource: null, verifyOnScan: false, view: 'list' });
+  assert.deepEqual(await fourth.value('rc:get-settings'), { hasKey: false, keySource: null, verifyOnScan: false, discoveryOnScan: true, view: 'list', zoom: 0.9 });
   assert.equal((await fourth.invoke('rc:scan', dir)).code, 'NOT_ALLOWED');
 });
 
@@ -903,7 +929,7 @@ test('the API key is saved encrypted and never reaches the page, not even in an 
     return reply;
   };
   const set = await record('rc:set-settings', { apiKey: `  ${KEY}\n` });
-  assert.deepEqual(set.value, { hasKey: true, keySource: 'saved', verifyOnScan: true, view: 'list' });
+  assert.deepEqual(set.value, { hasKey: true, keySource: 'saved', verifyOnScan: true, discoveryOnScan: true, view: 'list', zoom: 0.9 });
   await record('rc:get-settings');
   await record('rc:scan', root);
   const failed = await record('rc:verify', root);
@@ -917,7 +943,7 @@ test('the API key is saved encrypted and never reaches the page, not even in an 
   // A restart decrypts it; removing it clears it.
   const restarted = await boot({ appData: ctx.appData });
   assert.equal((await restarted.value('rc:get-settings')).keySource, 'saved');
-  assert.deepEqual(await restarted.value('rc:set-settings', { apiKey: '' }), { hasKey: false, keySource: null, verifyOnScan: false, view: 'list' });
+  assert.deepEqual(await restarted.value('rc:set-settings', { apiKey: '' }), { hasKey: false, keySource: null, verifyOnScan: false, discoveryOnScan: true, view: 'list', zoom: 0.9 });
   assert.equal(JSON.parse(fs.readFileSync(ctx.settingsFile, 'utf8')).apiKey, null);
 });
 
@@ -961,7 +987,7 @@ test('setSettings checks every field before changing anything', async () => {
     assert.equal((await ctx.invoke('rc:set-settings', patch)).code, 'INVALID_INPUT', JSON.stringify(patch));
   }
   assert.equal((await ctx.value('rc:get-settings')).view, 'list', 'a refused patch changed nothing');
-  assert.deepEqual(await ctx.value('rc:set-settings', { verifyOnScan: false, view: 'map' }), { hasKey: false, keySource: null, verifyOnScan: false, view: 'map' });
+  assert.deepEqual(await ctx.value('rc:set-settings', { verifyOnScan: false, view: 'map' }), { hasKey: false, keySource: null, verifyOnScan: false, discoveryOnScan: true, view: 'map', zoom: 0.9 });
   assert.equal((await ctx.value('rc:set-settings', { apiKey: KEY })).verifyOnScan, false, 'an explicit choice stays');
   assert.equal((await ctx.value('rc:set-settings', { verifyOnScan: null })).verifyOnScan, true, 'null goes back to the default');
 });
@@ -984,6 +1010,23 @@ test('window bounds are saved on close and reused', async () => {
   const again = await boot({ appData: ctx.appData });
   assert.equal(again.win().options.width, 1111);
   assert.equal(again.win().options.x, 40);
+});
+
+test('view size is applied natively, bounded, saved, and restored after reload and restart', async () => {
+  const first = await boot();
+  assert.equal(first.win().webContents.zoom, 0.9);
+  assert.equal((await first.value('rc:set-settings', { zoom: 0.8 })).zoom, 0.8);
+  assert.equal(first.win().webContents.zoom, 0.8);
+  for (const zoom of [0, 0.69, 1.31, Infinity, NaN, '80%', null]) {
+    assert.equal((await first.invoke('rc:set-settings', { zoom })).code, 'INVALID_INPUT');
+  }
+  assert.equal(first.win().webContents.zoom, 0.8, 'invalid values do not change the window');
+  const restarted = await boot({ appData: first.appData });
+  assert.equal((await restarted.value('rc:get-settings')).zoom, 0.8);
+  assert.equal(restarted.win().webContents.zoom, 0.8);
+  restarted.win().webContents.zoom = 1;
+  restarted.win().webContents.emit('did-finish-load');
+  assert.equal(restarted.win().webContents.zoom, 0.8);
 });
 
 test('a second launch focuses the window; a crashed page reloads, but not in a loop', async () => {
@@ -1049,6 +1092,19 @@ test('trustedEdits uses the scan\'s copy of each source and refuses overlaps', (
   };
   assert.throws(() => _test.trustedEdits(conflicting, 'a.py', [{ source: seg(4, 10, '').source, newValue: 'x' }]), { code: 'NOT_EDITABLE' });
   assert.throws(() => _test.trustedEdits(inventory, 'a.py', new Array(501).fill({ source: first.source, newValue: 'x' })), /Too many/);
+});
+
+test('a possible AI finding cannot authorize edits or veto an independently editable source', () => {
+  const source = { file: 'a.py', start: 4, end: 8, line: 1, column: 5, endLine: 1, endColumn: 9,
+    literal: { lang: 'python', kind: 'string', prefix: '', quote: '"', contentStart: 5, contentEnd: 7, transforms: [], newline: '\n' } };
+  const known = { id: 'known', file: 'a.py', prompt: { parts: [{ segments: [{ type: 'text', value: 'ok', source, editable: true }] }] } };
+  const possible = { ...structuredClone(known), id: 'possible', analysis: { discovery: { confidence: 'possible', sourceChecked: false } } };
+  possible.prompt.parts[0].segments[0].editable = false;
+  const edits = [{ source: structuredClone(source), newValue: 'new' }];
+  assert.throws(() => _test.trustedEdits({ calls: [possible] }, 'a.py', edits), { code: 'UNKNOWN_SOURCE' });
+  const authorized = _test.trustedEdits({ calls: [known, possible] }, 'a.py', edits);
+  assert.equal(authorized.length, 1);
+  assert.equal(authorized[0].source, source);
 });
 
 test('mergeVerification accepts a whole inventory or { calls, issues }, within the checked files only', () => {

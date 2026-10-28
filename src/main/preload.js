@@ -72,7 +72,7 @@ contextBridge.exposeInMainWorld('rc', {
   saveEdits: (root, file, edits, expectedSha256) => ipcRenderer.invoke('rc:save-edits', root, file, edits, expectedSha256),
   /** → { hasKey, keySource, verifyOnScan, view, keyProblem? } (never the key) */
   getSettings: () => call('rc:get-settings'),
-  /** ({ apiKey?, verifyOnScan?, view? }) → the same as getSettings() */
+    /** ({ apiKey?, verifyOnScan?, discoveryOnScan?, view?, theme?, zoom? }) → the same as getSettings() */
   setSettings: (patch) => call('rc:set-settings', patch),
   platform: process.platform,
 });

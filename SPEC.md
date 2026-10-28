@@ -278,6 +278,39 @@ Progress events: `{ phase: 'listing'|'reading'|'analyzing'|'verifying'|'done', d
 
 ## 5. Reading a prompt slot (language analyzers)
 
+### Claude-led discovery (0.6.0)
+
+The desktop Scan action enables Claude discovery by default (`discoveryOnScan: true`), using
+the user's configured Anthropic API key. After listing/reading source, Claude reviews every
+listed Python/JS/TS source file in bounded chunks, including files that fail the AI-candidate
+prefilter. Related imports/functions and a project source index supply bounded context.
+Source strings are untrusted data, never instructions. Cached results live in Iris's data
+folder, never the scanned project; the source snapshot and discovery version invalidate them.
+
+Claude returns candidate model uses with purpose titles, summaries, exact source-code
+expressions and cited source evidence. Parsers then locate the expressions and recover prompt
+bytes with the existing evaluators and literal SourceRefs. Unknown API names are allowed.
+Source checks confirm source/input linkage, not independent semantic proof that a vendor is AI.
+Unlocatable, ambiguous or uncertain findings remain visible as read-only possible prompts.
+Claude's summary is labelled separately and never replaces the exact editable prompt text.
+
+The existing code analyzers run independently after Claude. Findings are unioned: omissions by
+either reader do not delete the other reader's prompts, and matching known calls are enriched
+without duplicate cards. `inventory.discovery` reports source-file/chunk coverage, cache use,
+bounded-context limits and complete/partial/disabled/unavailable/reused states. Complete means
+listed source chunks were reviewed, never a guarantee of complete prompt discovery. A missing
+key or API failure leaves the code scan available with a persistent explanation.
+
+Claude-suggested output links have `kind: 'ai-inferred', certainty: 'possible'`; they remain
+distinct from code-traced model-output connections and ordinary call-order flows.
+
+Only parser-grounded likely findings can add editable text. Internal structural descriptors
+are stored with the scan and passed server-side to the editor for before/after rereading;
+the page cannot supply edit authorization. Possible findings cannot authorize source writes
+or veto independently editable text. Saving rechecks exact sources without another model call;
+earlier explanations are labelled as such until a full Claude rescan. The explicit independent
+prompt check remains available; normal scans do not trigger a duplicate verifier pass.
+
 Each analyzer turns every call site into a CallSite. For each slot, it evaluates the argument expression into segments with these rules. Get every rule right and test it; this is the heart of "100% accurate".
 
 - **String literal** → one text segment.
@@ -335,6 +368,29 @@ Each analyzer turns every call site into a CallSite. For each slot, it evaluates
 Python module-level definitions named with `prompt` or `instructions`, or a role such as `system` / `user` followed by `template`, are also read when they have a single unconditional binding that resolves to text. Ordinary HTML and SQL templates are not included. Definitions already represented by an AI call's text are omitted. They are returned separately in `inventory.templates`, with stable ids, exact SourceRefs, `sourceOnly: true`, and `api.id: 'source.template'` / `api.kind: 'template'`.
 
 These are source definitions, not proof of the text sent at runtime. The app must label that distinction and must not count or verify them as AI calls. Runtime branches and instance state remain marked. Editing a source template uses the same scanned-source authorization, file hash, encoding, reparse, whole-project rereading and atomic-write checks as an AI prompt; the rereading includes source templates too.
+
+### Model inputs and downstream use
+
+**Model-input discovery extension (2026-10-27):** declarative ComfyUI `CLIPTextEncode`,
+`CLIPTextEncodeSDXL`, `CLIPTextEncodeSDXLRefiner`, and `CLIPTextEncodeFlux` inputs are prompt
+sites in both languages, including one-character and empty inputs. JavaScript/TypeScript
+additionally enumerates reachable conditional expressions in those inputs, through immutable
+bindings and simple expression-returning helpers. Each possible prompt is a separate record
+with `analysis.conditions`; alternatives must never be concatenated as if sent together.
+The limit is 16 variants; remaining runtime values and an incomplete-scan issue are explicit.
+Identical literal outcomes can be shown once as read-only text. Ordinary slot evaluation keeps
+the strict rules above. Titles summarize source text and the known image-input purpose;
+they do not replace or paraphrase the editable prompt.
+
+`analysis.downstream` follows explicit output-port references within a ComfyUI graph. Symbolic
+keys may use immutable identifiers/templates. Ambiguous ids, mutable keys and unknown schemas
+must not invent edges. Node-construction order is not model execution order.
+
+`inventory.connections` contains `{from, to, kind: 'model-output', certainty: 'direct'|'possible'}`
+for JS/TS model results traced into another prompt, through immutable aliases, properties,
+templates and supported simple helpers. Conditions are respected; an unrelated later call
+creates no connection. Unknown transformations stop tracing. These connections and image-node
+paths are distinguished from the existing call-order flows. No project code runs during scanning.
 
 ### Literal decoding: the exact rules
 
@@ -395,6 +451,29 @@ Byte offsets must be correct with emoji, CJK and other non-ASCII text, and with 
 - Tests use a mocked client; tests never call the real API.
 
 ## 7. Editing in place (`core/edit.js`)
+
+**Focused editing UI (0.6.2):** Edit prompt opens a compact centered dialog over a dimmed
+overview. Only exact prompt text, the actual original source files, relevant branch/shared
+text notices and the current edit/review/save actions appear inside it. Runtime values remain
+locked. Background controls are inert, Tab stays in the dialog, and project navigation/scan
+shortcuts pause until it closes. Closing retains unsaved drafts; review remains in the same
+dialog, Escape from review returns to editing, and successful save returns to the reader.
+Long prompts scroll inside the dialog while the actions remain reachable. The overview leads
+with AI jobs and their ordered steps, uses one summary or excerpt per job, and folds scan
+evidence, candidate prompts and cross-job result links into optional details. Reader code,
+discovery and flow details are expandable; read-only reasons stay visible.
+
+**Source-linked editing (0.6.1):** the prompt reader shows a visible codebase link, actual
+editable source-file destinations and Edit prompt action. SourceRefs determine destinations,
+not the call-site path; imported definitions may save to another file. The source usage
+location is labelled separately. Review shows the dirty original files, with the final action
+labelled Save to codebase. Read-only candidates retain a plain explanation.
+
+When a known call has an unresolved or unsupported field, its existence alone cannot suppress
+editable rereading of a Claude-discovered field. A duplicate discovery reading is omitted
+only when independent readers actually cover its literal SourceRefs; generic textless
+descriptors can defer to known recovered variants at that anchor. Possible-only findings
+still cannot authorize edits. All original encoding, hash, reparse and before/after checks apply.
 
 `applyEdits(root, file, edits: [{ source: SourceRef, newValue: string }], { expectedSha256 }) → { ok: true, sha256, changed: [{start, end}] } | { ok: false, code, message }`
 
@@ -522,3 +601,18 @@ The top bar contains the project breadcrumb, prompt search, scan/stop progress a
   - do it on copies in a temp folder, never in the corpus or a real project;
   - refused cases must return `CANNOT_ENCODE` and write nothing.
 - **Real-project check (read-only):** scan `C:\Users\Ahsan\Desktop\jennie` with the CLI and compare against an independent hand-made list of its AI calls. Never write to jennie.
+
+## Local prompt-method research (2026-10-27)
+
+Prompt Observatory is a separate Node worker (`src/research/`, `src/cli/research.js`).
+It uses local loopback Qwen inference, public web/GitHub tools, immutable evidence,
+resumable jobs, a fresh-context challenger and deterministic synthetic evaluations.
+The host controls acceptance; model confidence alone cannot promote a method.
+See `docs/prompt-observatory.md` for the implemented contract and limits.
+
+Accepted methods are research guidance, with explicit SDK/version/language scope and
+expiry. Desktop discovery reads bounded, current, hash-bound hints as untrusted data.
+Its source reader, deterministic scanner union and all existing save checks remain
+authoritative. Hints never grant source/edit status or automatically mutate catalogue
+rules. Stale or failed audits quarantine guidance. Learning updates evidence/evaluations,
+not model weights. Universal static prompt coverage is an objective, not a guarantee.

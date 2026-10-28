@@ -12,6 +12,7 @@
 
 const { ts } = require('./parse');
 const { unwrap, textOf, depsOf } = require('./resolve');
+const { isManagementRequest } = require('../http-purpose');
 const modules = require('./modules');
 const scope = require('./scope');
 const R = require('./reasons');
@@ -658,12 +659,20 @@ class Matcher {
     }
     if (!client) return;
     const spelled = new Set();
-    const url = this.requestUrl(n, client, madeBy, fctx, spelled);
-    if (url === null) return;
-    const hit = this.hosts.find((h) => h.hosts.some((host) => url.includes(host)));
+    let url = this.requestUrl(n, client, madeBy, fctx, spelled);
+    let hit = url === null ? null : this.hosts.find((h) => h.hosts.some((host) => url.includes(host)));
+    if (!hit) {
+      // A configured URL/port can have a known AI default. Read all source alternatives;
+      // never read process.env or claim that the running app selected the default.
+      const at = this.locateHttpPart(n, client.url, fctx);
+      const alternatives = at ? this.urlAlternatives(at.node, at.ctx, spelled, 0) : [];
+      hit = this.hosts.find((h) => h.hosts.some((host) => alternatives.some((u) => u.includes(host))));
+      if (hit) url = alternatives.find((u) => hit.hosts.some((host) => u.includes(host)));
+    }
     if (!hit) return;
     // the literals that spell the URL are accounted for: this request is read
     for (const k of spelled) hostsSeen.add(k);
+    if (isManagementRequest(hit.entry.provider, url)) return;
     sites.push({ entry: hit.entry, matcher: hit.matcher, kind: 'http', node: n, fi, client });
   }
 
@@ -691,6 +700,55 @@ class Matcher {
     }
     if (url === null || url.split(GAP).join('') === '') return null;
     return url;
+  }
+
+  /** Source URL alternatives, bounded to avoid expanding a large expression tree. */
+  urlAlternatives(node, ctx, spelled, depth) {
+    if (!node || depth > 12) return [GAP];
+    const e = unwrap(node);
+    const read = (n, c = ctx) => this.urlAlternatives(n, c, spelled, depth + 1);
+    const join = (left, right) => [...new Set(left.flatMap((a) => right.map((b) => a + b)))].slice(0, 16);
+    const truth = (v) => {
+      if (v.k === 'bool') return v.b;
+      if (['null', 'undef', 'missing'].includes(v.k)) return false;
+      if (v.k === 'num') return Boolean(v.n);
+      const text = textOf(v);
+      return text === null ? null : Boolean(text);
+    };
+    if (ts.isNumericLiteral(e)) return [String(Number(e.text))];
+    if (ts.isIdentifier(e)) {
+      const init = this.ev.constInitializer(e, ctx);
+      if (init) return read(init.node, init.ctx);
+    }
+    if (ts.isBinaryExpression(e)) {
+      if (e.operatorToken.kind === ts.SyntaxKind.PlusToken) return join(read(e.left), read(e.right));
+      if ([ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(e.operatorToken.kind)) {
+        const left = this.ev.evaluate(e.left, this.ev.deeper(ctx));
+        if (e.operatorToken.kind === ts.SyntaxKind.BarBarToken) {
+          const t = truth(left);
+          if (t !== null) return read(t ? e.left : e.right);
+        } else if (['null', 'undef', 'missing'].includes(left.k)) return read(e.right);
+        else if (['str', 'num', 'bool', 'obj', 'arr', 'fn'].includes(left.k)) return read(e.left);
+        return [...new Set([...read(e.left), ...read(e.right)])].slice(0, 16);
+      }
+    }
+    if (ts.isConditionalExpression(e)) {
+      const t = truth(this.ev.evaluate(e.condition, this.ev.deeper(ctx)));
+      if (t !== null) return read(t ? e.whenTrue : e.whenFalse);
+      return [...new Set([...read(e.whenTrue), ...read(e.whenFalse)])].slice(0, 16);
+    }
+    if (ts.isTemplateExpression(e)) {
+      let result = [e.head.text];
+      for (const span of e.templateSpans) result = join(result, read(span.expression).map((v) => v + span.literal.text));
+      return result;
+    }
+    if (ts.isCallExpression(e) && e.arguments.length === 1) {
+      const fn = this.ev.evaluate(e.expression, this.ev.deeper(ctx));
+      if (fn.k === 'global' && ['Number', 'String'].includes(fn.path.join('.'))) {
+        return read(e.arguments[0]).map((v) => v.includes(GAP) ? GAP : fn.path[0] === 'Number' ? String(Number(v)) : v);
+      }
+    }
+    return [this.urlTextOf(e, ctx, spelled, 0)];
   }
 
   /**

@@ -878,7 +878,7 @@ test('the fake second reader needs a key, answers like core/compare.js, and read
   assert.equal(triage.state, 'verified');
   assert.ok(triage.reader2 && triage.reader2.parts.length === 2 && triage.reader2.model, 'a reading kept as the real check keeps it');
   const settings = await keyed.setSettings({ apiKey: '' });
-  assert.deepEqual(settings, { hasKey: false, verifyOnScan: false, view: 'list', theme: 'stone' });
+  assert.deepEqual(settings, { hasKey: false, discoveryOnScan: true, verifyOnScan: false, view: 'list', theme: 'stone', zoom: 0.9 });
   assert.ok(!JSON.stringify(keyed._log()).includes('sk-'), 'keys are never logged');
 });
 

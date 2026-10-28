@@ -1,0 +1,6 @@
+{
+  "calls": [
+    { "line": 5, "api": "comfy.CLIPTextEncodeSDXL", "status": "complete", "render": "[prompt|inputs.text_g]\nkite\n---\n[prompt|inputs.text_l]\nred" }
+  ],
+  "issues": []
+}

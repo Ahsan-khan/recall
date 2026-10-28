@@ -1,5 +1,130 @@
 # Recall: project memory (start here)
 
+**Newest update, 2026-10-27:** Iris **0.7.0** adds **Prompt Observatory**, a separate
+local Qwen researcher with a fresh-context challenger, deterministic synthetic
+AST/source evaluations, evidence/review histories, resumable jobs, bounded public
+web/GitHub tools and periodic audits/quarantine. It learns reviewed research hints;
+it does not train weights, auto-edit the scanner or promise complete static coverage.
+Desktop source integration reads current accepted hints as untrusted discovery data
+and preserves all exact source/edit checks. See `docs/prompt-observatory.md` and
+`notes/prompt-observatory-2026-10-27.md`.
+
+The owner explicitly approved starting the hidden worker after final checks. It is
+running as **Node PID 45552** from `src/cli/research.js daemon`, configured by
+`config/prompt-observatory.local.json`, using the already installed
+`qwen3-14b-longrun-agent:latest`. Data: `%APPDATA%/Iris/prompt-observatory`.
+Doctor confirms full GPU residency (~9.6 GiB on the RTX 5080, 16K context). Initial
+unsupported proposals were rejected despite model support. General web search needs
+an explicit Brave token; public GitHub/primary-source research works without it.
+Worker lifetime is the process; no Windows startup/service task was installed. Its
+PID can be reused later, so verify ownership before any forced stop.
+
+Validation: **1,225 passed, four skipped, zero failed; 265/265 corpus cases**. The final
+targeted research suite is **74/74 passing**, including the last priority-selection
+regression after the full run. Tests used synthetic fixtures and mocked APIs only;
+approved production research uses public sources and local inference. No user data
+was used for testing, no screenshots or screen/browser access, and no commit/push.
+Built `dist/Iris Setup 0.7.0.exe` (118,169,936 bytes); packaged version and all 10 checked
+research/integration source hashes match. **Iris 0.7.0 is installed** after the owner
+closed Iris and explicitly approved the silent update. NSIS exited 0; the installed
+version, executable and all ten checked source hashes match the package. No Iris
+process was launched. The background research worker (Node PID 45552) remains active.
+Reopen Iris to use the update; scans can read current accepted research guidance.
+
+**Newest update, 2026-10-27:** Iris **0.6.2** implements the owner's “small window that pops
+out to edit.” Edit prompt opens a centered dialog over a dimmed, inert overview. It contains
+exact prompt text, original source destinations, branch/shared-text notices and edit/review/save
+actions. Closing retains drafts; review stays in the dialog; successful save returns to the
+reader with Undo. Tab stays inside, project navigation/scan shortcuts pause, and long prompts
+scroll while actions remain visible. The overview leads with jobs/steps and one summary or
+excerpt per job; candidates, result links, variants and evidence are expandable. Source checks
+and save safeguards are unchanged. See `notes/focused-prompt-editor-2026-10-27.md`.
+Validation: **1,152 passed, four skipped, zero failed; 265/265 corpus cases; 41/41 offscreen UI
+checks**. Dialog tests cover retained drafts, keyboard isolation, source-file save, and long
+text at widths 600–2560 and native zoom 70–130%. Only synthetic data/mocked APIs were used;
+no screenshots or user screen/browser access occurred. No commit or push.
+Built `dist/Iris Setup 0.6.2.exe`; the packaged version and all 13 checked file hashes match
+the tested source. **Iris 0.6.2 is installed** after the owner closed Iris and explicitly
+approved installation. NSIS exited 0; the installed version and all 13 checked file hashes
+match the tested source. No app was launched. Reopen Iris; Edit prompt now opens the small
+focused editor, with review/save in the same window.
+
+**Newest update, 2026-10-27:** Iris **0.6.1** makes direct source editing obvious. Prompt
+headers show the linked codebase, actual original definition file(s) and Edit prompt action.
+Imported definitions use their own source paths; the AI call site is separately labelled Used in
+under Code details. Review lists exact dirty files and ends with Save to codebase. Existing
+literal-only editing, locked runtime values, shared-text notices, hash checks and Undo remain.
+The moved header Edit disables during writes/Undo. A real save bug is fixed: an unresolved
+catalogue field no longer suppresses rereading of an editable discovered field at the same call.
+See `notes/direct-codebase-editing-2026-10-27.md`.
+Validation: **1,152 passed, four skipped, zero failed; 265/265 corpus cases; 39/39 offscreen UI
+checks**. Real-worker synthetic tests verify original imported-file save and Undo, unchanged
+caller code, no exported/leftover files and no extra AI requests. No user data or screenshots
+were used, no user screen/browser access occurred, and no commit or push was made.
+**Iris 0.6.1 is installed** after the owner closed Iris and explicitly approved the update.
+NSIS exited 0; the installed version and all 13 source-check/editor/interface file hashes match
+the tested source. No app was launched by the assistant. Reopen Iris and scan, then select a
+source-linked prompt: Edit prompt → Review changes → Save to codebase writes its original file.
+
+**Newest update, 2026-10-27:** Iris **0.6.0** implements the owner's approved Claude-first
+discovery architecture. Desktop scans use Claude by default (Anthropic API key required),
+reviewing all listed Python/JS/TS source rather than AI-prefilter candidates only. Parsers
+then recover exact source text; the independent code scanner also runs and findings are unioned.
+Unknown integrations need no catalogue rule. Claude titles/summaries are separate from prompts;
+uncertain findings remain visible/read-only, and suggested connections are labelled possible.
+Coverage/setup/failure notices remain visible; cached source snapshots stay outside projects.
+Internal source descriptors support safe edit/reread without another AI call during saving.
+After save, earlier AI explanations are labelled until a full rescan. See
+`notes/claude-led-discovery-2026-10-27.md` and the updated SPEC section 5.
+Validation: **1,148 passed, four skipped, zero failed; 265/265 corpus cases; 38/38 offscreen UI
+checks**. All model responses were mocked and all project fixtures synthetic. No real API call,
+user project scan, screenshot or user screen/browser access was used. No commit or push.
+**Iris 0.6.0 is installed** after the owner closed Iris and explicitly approved the update.
+NSIS exited 0; the installed version and all 13 discovery/source-check/worker/interface file
+hashes match the tested source. No app was launched by the assistant. Reopen Iris and rescan;
+Claude discovery needs an Anthropic API key configured in Settings.
+
+**Newest update, 2026-10-27:** Iris **0.5.0** adds ComfyUI model-input discovery (CLIP,
+SDXL, SDXL Refiner, Flux) without a prompt-length threshold, and source-derived image-purpose
+titles. JS/TS follows conditional variants, supported helper functions, explicit image-node
+links and model outputs passed into later prompts. The reader shows branch conditions and
+downstream impact; Overview distinguishes data dependencies from call order. Unknown JS/TS
+node schemas and branch limits are explicit review items. Python gets direct node-text recovery;
+the richer tracing is JS/TS. This is deterministic code analysis, not a newly added cloud AI
+naming service or runtime capture. See `notes/model-input-tracing-2026-10-27.md`.
+Validation: 1,086 passed, four skipped, zero failed; 265 corpus cases and 33 offscreen UI checks
+passed. Only synthetic fixtures were used, with no screenshots or user screen/browser access.
+No commit or push was made. **Iris 0.5.0 is installed** after the owner closed Iris and approved
+the update. NSIS exited 0; the installed version and all 11 scanner/interface file hashes match
+the tested source. No app window was opened. Reopen Iris and rescan to refresh old scan results.
+
+**Newest update, 2026-10-27:** Iris **0.4.2** is installed. The owner found the interface too
+zoomed in. The app now starts at 90% native zoom, with visible − / percentage-reset / + controls
+and Ctrl/Cmd minus, plus and zero shortcuts. View size is bounded to 70–130%, saved, and restored
+on reload/restart. Spacing and headings are tighter, the overview uses the window width, and
+sequence cards fit side by side when space permits. See `notes/compact-view-2026-10-27.md`.
+Validation: 1,062 tests passed, four skipped; 263 corpus cases and 32 offscreen UI checks passed.
+No screenshots or user data were used in testing. No commit or push was made.
+
+**Latest update, 2026-10-27:** Installed Iris **0.4.1** adds Overview as home after the owner clarified that
+they need to see what their app uses AI for and how those jobs connect. Jobs come from traced
+flows and request-owning functions, with prompt excerpts and compact ordered steps. File-level
+groups are no longer the overview. Unconfirmed definitions are separate; shared text never
+implies execution order or data flow. See `notes/jobs-overview-2026-10-27.md`. Validation:
+1,061 tests passed, four skipped; 263 corpus cases and 30 offscreen UI checks passed.
+
+**Current update, 2026-10-27:** Iris **0.4.0** is built and installed for Ahsan. The owner selected
+the Prompt library mockup and requested installation. Home is now a searchable list plus prompt
+reader, with plain-language role labels, collapsed source details and explicit Edit → Review
+changes → Save. How they connect retains the flow board. Scanner fixes and prompt isolation from
+0.3.1/0.3.2 are included. Read `notes/readable-library-2026-10-27.md`,
+`notes/prompt-library-2026-10-27.md`, and `notes/configurable-local-ai-urls-2026-10-27.md`.
+Validation: 1,057 tests passed, four skipped; 263 corpus cases and 28 offscreen UI checks passed.
+Only synthetic data was used. No screenshots or user screen/browser access occurred. The owner's
+current instructions require explicit action-specific permission before screenshots or controlling
+their screen/browser, and prohibit testing with their data. No new AI discovery/naming service
+was added; that remains a proposed improvement. Working changes are not committed or pushed.
+
 This folder is the long-term memory of **Recall**. It lets any person, AI agent or LLM continue the work without the conversations that built it. Everything is plain text, and every flow is written out in words.
 
 **The owner's first rule: read every file in this folder before planning or building anything.**

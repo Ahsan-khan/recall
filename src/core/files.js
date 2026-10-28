@@ -18,7 +18,7 @@ const { sha256 } = require('./model');
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.venv', 'venv', 'env', 'site-packages', '__pycache__', 'dist', 'build', 'out',
-  '.next', '.nuxt', 'coverage', '.turbo', '.cache', 'vendor',
+  '.next', '.nuxt', '.output', 'output', 'coverage', '.turbo', '.cache', 'vendor',
 ]);
 const EXTENSIONS = Object.freeze({
   '.py': 'python', '.pyi': 'python',
@@ -729,6 +729,7 @@ function prefilterPatterns(catalog, key) {
   }
   add(weak, 'chat message role', `\\brole['"]?\\s*[:=]\\s*['"](?:system|developer|user|assistant)['"]`);
   add(weak, 'message tuple', `[([]\\s*['"](?:system|human|user|ai|assistant)['"]\\s*,`);
+  add(weak, 'model workflow node', `\\bclass_type['"]?\\s*:`);
   return { strong, weak, generic };
 }
 

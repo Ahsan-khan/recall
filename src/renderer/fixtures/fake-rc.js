@@ -180,10 +180,17 @@ function agreeingVerification(call) {
  * @returns {object} the same methods as window.rc, plus _log() for tests
  */
 function createFakeRc(options = {}) {
-  const opts = { recents: DEFAULT_RECENTS, hasKey: false, verifyOnScan: false, view: 'list', theme: 'stone', flows: true, scanDelayMs: 12, verifyDelayMs: 20, ...options };
+  const opts = { recents: DEFAULT_RECENTS, hasKey: false, discoveryOnScan: true, verifyOnScan: false, view: 'list', theme: 'stone', flows: true, scanDelayMs: 12, verifyDelayMs: 20, ...options };
   const own = opts.project || null;
   const files = own ? new Map(own.files) : new Map(Object.keys(project.FILES).map((rel) => [rel, project.bytesOf(rel)]));
   const inventory = own ? clone(own.inventory) : opts.flows ? withFlows(clone(sampleInventory)) : clone(sampleInventory);
+  if (opts.discovery) inventory.discovery = clone(opts.discovery);
+  for (const discovered of opts.discoveredCalls || []) {
+    const current = inventory.calls.find((c) => c.id === discovered.id);
+    if (current) Object.assign(current, clone(discovered));
+    else inventory.calls.push(clone(discovered));
+  }
+  if (opts.discoveryConnections) inventory.connections = clone(opts.discoveryConnections);
   const projectName = own ? own.name : 'acme-helpdesk';
   // extras: the Notes task step also holds the first standalone call (a step with two calls),
   // and the last two standalone calls are listed as test calls (the In tests lane)
@@ -194,7 +201,7 @@ function createFakeRc(options = {}) {
   }
   const truth = new Map(inventory.calls.map((c) => [c.id, clone(c.verification)]));
   const edited = new Set();
-  const settings = { hasKey: Boolean(opts.hasKey), verifyOnScan: Boolean(opts.hasKey && opts.verifyOnScan), view: opts.view, theme: opts.theme };
+  const settings = { hasKey: Boolean(opts.hasKey), discoveryOnScan: opts.discoveryOnScan !== false, verifyOnScan: Boolean(opts.hasKey && opts.verifyOnScan), view: opts.view, theme: opts.theme, zoom: opts.zoom || 0.9 };
   const listeners = { scan: new Set(), verify: new Set() };
   const log = [];
   let cancelled = false;
@@ -220,6 +227,13 @@ function createFakeRc(options = {}) {
       await sleep(opts.scanDelayMs);
     }
     const ai = inventory.files.filter((f) => f.ai);
+    if (inventory.discovery && settings.hasKey && settings.discoveryOnScan) {
+      emit('scan', { phase: 'discovering', done: 0, total: inventory.discovery.totalChunks || 1 });
+      await sleep(opts.scanDelayMs);
+      emit('scan', { phase: 'discovering', done: inventory.discovery.reviewedChunks || 0, total: inventory.discovery.totalChunks || 1 });
+      await sleep(opts.scanDelayMs);
+      emit('scan', { phase: 'validating', done: 0, total: inventory.calls.length });
+    }
     for (let i = 1; i <= ai.length; i++) {
       if (cancelled) throw new Error('The scan was stopped.');
       emit('scan', { phase: 'analyzing', done: i, total: ai.length, file: ai[i - 1].path });
@@ -373,7 +387,12 @@ function createFakeRc(options = {}) {
         if (firstKey && patch.verifyOnScan === undefined) settings.verifyOnScan = true; // SPEC: default on once a key is set
       }
       if (patch.verifyOnScan !== undefined) settings.verifyOnScan = Boolean(patch.verifyOnScan);
+      if (patch.discoveryOnScan !== undefined) settings.discoveryOnScan = Boolean(patch.discoveryOnScan);
       if (patch.view !== undefined) settings.view = patch.view;
+      if (patch.zoom !== undefined) {
+        if (typeof patch.zoom !== 'number' || !Number.isFinite(patch.zoom) || patch.zoom < 0.7 || patch.zoom > 1.3) throw new Error('View size must be between 70% and 130%.');
+        settings.zoom = patch.zoom;
+      }
       if (patch.theme !== undefined) {
         if (!['royal', 'nord'].includes(patch.theme)) throw new Error('The theme must be "royal" or "nord"');
         settings.theme = patch.theme;

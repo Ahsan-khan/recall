@@ -1,0 +1,12 @@
+{
+  "model": {
+    "endpoint": "http://127.0.0.1:11434",
+    "model": "qwen3-14b-longrun-agent:latest",
+    "contextTokens": 16384,
+    "predictTokens": 4096,
+    "maxPayloadChars": 24000
+  },
+  "maxAttempts": 3,
+  "auditIntervalMs": 604800000,
+  "sweepIntervalMs": 21600000
+}

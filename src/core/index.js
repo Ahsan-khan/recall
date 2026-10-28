@@ -39,6 +39,8 @@ const LANGUAGE_OF_EXT = { python: 'python', javascript: 'javascript', typescript
  *   signal?: AbortSignal,
  *   verify?: boolean|object,      // true, or verifyInventory options ({ apiKey, cacheDir, client, concurrency })
  *   apiKey?: string, cacheDir?: string,
+ *   discovery?: false|{enabled?: boolean, apiKey?: string, client?: object, cacheDir?: string, concurrency?: number},
+ *   discoveryDescriptors?: object[], discoveryCoverage?: object, // server-owned source evidence, save rereading only
  *   analyzers?: { python?: Function|null, javascript?: Function|null },   // replaces ./python, ./js (tests)
  *   catalog?: object,             // replaces core/catalog.js (tests)
  * }} [options]
@@ -54,7 +56,11 @@ async function scanProject(root, options = {}) {
   const catalogData = options.catalog ? structuredClone(options.catalog) : catalog.cloneCatalog();
   const opened = await files.openProject(absRoot, { signal, onProgress: emit, catalog: options.catalog });
   const issues = [...readIssues(opened), ...skippedIssues(opened)];
-  const results = await analyzeAll(opened.project, catalogData, { signal, emit, overrides: options.analyzers });
+  // Claude reads source before the catalogue-based readers. Those readers still
+  // run independently, so an AI omission can never remove a known code finding.
+  const discovered = await discoverSources(opened, options, emit);
+  issues.push(...discovered.issues);
+  const results = await analyzeAll(opened.project, catalogData, { signal, emit, overrides: options.analyzers, forceFunctions: discovered.calls.length > 0 });
   if (signal) signal.throwIfAborted();
   const rawCalls = [];
   const rawTemplates = [];
@@ -69,12 +75,125 @@ async function scanProject(root, options = {}) {
   issues.push(...configFileIssues(opened, catalogData, issues));
   issues.push(...await otherLanguageIssues(absRoot, opened.allPaths, catalogData, { signal }));
   if (signal) signal.throwIfAborted();
-  const inventory = buildInventory(absRoot, opened, rawCalls, issues, { scannedAt, catalog: catalogData, functions, templates: rawTemplates });
+  mergeDiscoveredCalls(rawCalls, discovered.calls);
+  const covered = new Set(rawCalls.filter(({ raw }) => {
+    if (!usableRawCall(raw)) return false;
+    const d = raw.analysis && raw.analysis.discovery;
+    return raw.api.id !== 'discovery.prompt' || d && d.sourceChecked === true && d.confidence === 'likely';
+  }).flatMap(({ raw }) => sourceKeys(raw)));
+  const templates = rawTemplates.filter(({ raw }) => !sourceKeys(raw).some((key) => covered.has(key)));
+  const inventory = buildInventory(absRoot, opened, rawCalls, issues, { scannedAt, catalog: catalogData, functions, templates });
+  if (discovered.coverage) inventory.discovery = discovered.coverage;
+  addDiscoveryConnections(inventory);
   if (options.verify) await verifyInto(inventory, options, emit);
   if (signal) signal.throwIfAborted();
   inventory.durationMs = Date.now() - started;
   emit({ phase: 'done', done: inventory.calls.length, total: inventory.calls.length }, true);
   return inventory;
+}
+
+async function discoverSources(opened, options, emit) {
+  const empty = { calls: [], issues: [], coverage: null };
+  const totalFiles = opened.project.list().length;
+  if (Array.isArray(options.discoveryDescriptors)) {
+    emit({ phase: 'validating', done: 0, total: options.discoveryDescriptors.length });
+    const out = await require('./discovery-source').rereadDiscoveries(opened.project, options.discoveryDescriptors, { signal: options.signal });
+    emit({ phase: 'validating', done: options.discoveryDescriptors.length, total: options.discoveryDescriptors.length });
+    const previous = options.discoveryCoverage || {};
+    const needsClaude = ['disabled', 'unavailable'].includes(previous.state);
+    return { ...out, coverage: { ...previous, state: needsClaude ? previous.state : 'reused', totalFiles,
+      message: needsClaude ? previous.message : 'Prompt text was rechecked after saving. Run a full scan to refresh Claude’s explanations and possible connections.' } };
+  }
+  if (options.discovery === undefined) return empty;
+  const config = options.discovery && typeof options.discovery === 'object' ? options.discovery : {};
+  if (options.discovery === false || config.enabled === false) return { ...empty,
+    coverage: { state: 'disabled', totalFiles, reviewedFiles: 0, totalChunks: 0, reviewedChunks: 0, cachedChunks: 0, files: [],
+      message: 'Claude discovery is switched off. These results come from the code scanner only.' } };
+  try {
+    const reading = await require('./discover').discoverProject(opened.project, { ...config, signal: options.signal, onProgress: emit });
+    if (options.signal) options.signal.throwIfAborted();
+    emit({ phase: 'validating', done: 0, total: reading.candidates.length });
+    const grounded = await require('./discovery-source').groundDiscoveries(opened.project, reading.candidates, { signal: options.signal });
+    emit({ phase: 'validating', done: reading.candidates.length, total: reading.candidates.length });
+    return { ...grounded, issues: [...reading.issues, ...grounded.issues], coverage: { ...reading.coverage, message: reading.message || reading.coverage.message || null } };
+  } catch (error) {
+    if (options.signal && options.signal.aborted) throw options.signal.reason || error;
+    if (error && error.name === 'AbortError') throw error;
+    const secret = typeof config.apiKey === 'string' ? config.apiKey : '';
+    const detail = firstLine(error);
+    const message = 'Claude discovery could not finish. The independent code scanner is still shown. ' + (secret ? detail.split(secret).join('[key removed]') : detail);
+    return { ...empty, coverage: { state: 'unavailable', totalFiles, reviewedFiles: 0, totalChunks: 0, reviewedChunks: 0, cachedChunks: 0, files: [], message } };
+  }
+}
+
+function sourceKeys(call) {
+  return ((call && call.prompt && call.prompt.parts) || []).flatMap((p) => p.segments || [])
+    .filter((s) => s.type === 'text' && s.source).map((s) => `${s.source.file}:${s.source.start}:${s.source.end}`);
+}
+
+function usableRawCall(raw) {
+  return Boolean(raw && typeof raw.file === 'string' && Number.isInteger(raw.line) && raw.line > 0
+    && raw.api && typeof raw.api.id === 'string' && raw.api.id);
+}
+
+function mergeDiscoveredCalls(tagged, discovered) {
+  for (const found of discovered) {
+    const sources = new Set(sourceKeys(found));
+    const matches = tagged.filter(({ raw }) => usableRawCall(raw) && raw.api.id !== 'discovery.prompt' && raw.file === found.file && (
+      raw.line === found.line && (raw.column || 1) === (found.column || 1)
+      || raw.line <= found.endLine && found.line <= (raw.endLine || raw.line) && sourceKeys(raw).some((key) => sources.has(key))))
+      .filter(({ raw }) => {
+        // A known destination is not necessarily a complete reading. Keep a new
+        // source recovery when the catalogue reader did not recover those bytes.
+        const known = new Set(sourceKeys(raw));
+        return sources.size ? [...sources].every((key) => known.has(key)) : raw.prompt && raw.prompt.status !== 'unresolved';
+      });
+    if (matches.length) {
+      for (const record of matches) {
+        const raw = record.raw;
+        const original = raw.analysis || {};
+        const candidate = found.analysis.discovery;
+        const corroborated = raw.api.id !== 'discovery.prompt';
+        const discovery = { ...candidate,
+          candidateIds: [...new Set([...(original.discovery && original.discovery.candidateIds || []), candidate.candidateId])],
+          upstreamIds: [...new Set([...(original.discovery && original.discovery.upstreamIds || []), ...(candidate.upstreamIds || [])])],
+          ...(corroborated ? { independentlyDetected: true, sourceChecked: true, confidence: 'likely' } : {}) };
+        record.raw = { ...raw, name: original.conditions && original.conditions.length ? raw.name : found.name,
+          analysis: { ...original, discovery, discoveryDescriptor: found.analysis.discoveryDescriptor } };
+      }
+    } else {
+      const spec = ANALYZERS.find((s) => s.languages.includes(found.language)) || ANALYZERS[1];
+      tagged.push({ raw: found, spec });
+    }
+  }
+}
+
+function addDiscoveryConnections(inventory) {
+  const byCandidate = new Map();
+  for (const c of inventory.calls) {
+    const d = c.analysis && c.analysis.discovery;
+    if (!d) continue;
+    for (const id of [...new Set([d.candidateId, ...(d.candidateIds || [])])]) {
+      if (!byCandidate.has(id)) byCandidate.set(id, []);
+      byCandidate.get(id).push(c);
+    }
+  }
+  const seen = new Set((inventory.connections || []).map((e) => `${e.from}:${e.to}`));
+  for (const target of inventory.calls) {
+    const d = target.analysis && target.analysis.discovery;
+    for (const id of d && d.upstreamIds || []) for (const source of byCandidate.get(id) || []) {
+      const key = `${source.id}:${target.id}`;
+      if (source.id === target.id || seen.has(key)) continue;
+      inventory.connections.push({ from: source.id, to: target.id, kind: 'ai-inferred', certainty: 'possible' });
+      seen.add(key);
+    }
+  }
+  const byId = new Map(inventory.calls.map((c) => [c.id, c]));
+  for (const flow of inventory.flows || []) for (const step of flow.steps) {
+    const list = step.callIds.map((id) => byId.get(id)).filter(Boolean);
+    if (list.length && list.every((c) => c.analysis && c.analysis.discovery && c.analysis.discovery.confidence === 'likely')
+      && new Set(list.map((c) => c.name)).size === 1) step.name = list[0].name;
+  }
 }
 
 /**
@@ -164,7 +283,7 @@ async function runAnalyzer(plan, project, catalogData, ctx) {
   let out;
   try {
     // skipIdleFunctions: a full scan needs no call graph when a language has no AI call
-    out = await loaded.fn(project, catalogData, { signal: ctx.signal, onProgress: ctx.onProgress, language: spec.key, skipIdleFunctions: true });
+    out = await loaded.fn(project, catalogData, { signal: ctx.signal, onProgress: ctx.onProgress, language: spec.key, skipIdleFunctions: !ctx.forceFunctions });
   } catch (error) {
     if (ctx.signal && ctx.signal.aborted) throw ctx.signal.reason || error;
     if (error && error.name === 'AbortError') throw error;
@@ -346,6 +465,19 @@ function buildInventory(root, opened, rawCalls, rawIssues, meta) {
   }).filter(Boolean).sort(compareCalls);
   fillSharedBy(inventory.calls.concat(inventory.templates));
   Object.assign(inventory, flowsOf(inventory, meta.functions));
+  inventory.connections = [];
+  const callsAt = new Map();
+  for (const c of inventory.calls) {
+    const key = `${c.file}:${c.line}:${c.column}`;
+    if (!callsAt.has(key)) callsAt.set(key, []);
+    callsAt.get(key).push(c);
+  }
+  for (const target of inventory.calls) for (const ref of (target.analysis && target.analysis.upstream) || []) {
+    for (const source of callsAt.get(`${ref.file}:${ref.line}:${ref.column}`) || []) {
+      if (source.id === target.id) continue;
+      inventory.connections.push({ from: source.id, to: target.id, kind: 'model-output', certainty: ref.certainty });
+    }
+  }
   return inventory;
 }
 
@@ -403,6 +535,11 @@ function normalizeCall(raw, spec, issues, catalogData = catalog) {
     call.via = raw.via.filter((v) => v && typeof v === 'object').map((v) => ({
       file: files.toPosix(String(v.file || '')), line: positiveInt(v.line, 1), function: String(v.function || ''),
     }));
+  }
+  if (raw.analysis && typeof raw.analysis === 'object') call.analysis = plainCopy(raw.analysis);
+  if (call.api.provider === 'comfyui' && !call.analysis) {
+    call.analysis = { kind: 'model-input', nodeClass: call.api.id.slice(6), downstream: [], conditions: [] };
+    call.name = require('./comfy').inputTitle(call.prompt);
   }
   return orderKeys(call);
 }
@@ -562,8 +699,16 @@ function normalizeVerification(v) {
 function compareCalls(a, b) {
   return files.compareStrings(a.file, b.file) || a.line - b.line || a.column - b.column || a.endLine - b.endLine
     || files.compareStrings(a.api.id, b.api.id) || files.compareStrings(viaKey(a), viaKey(b))
+    || files.compareStrings(JSON.stringify(a.analysis && a.analysis.conditions || []), JSON.stringify(b.analysis && b.analysis.conditions || []))
+    || files.compareStrings(discoveryOrder(a), discoveryOrder(b))
     || files.compareStrings(renderPrompt(a.prompt), renderPrompt(b.prompt))
     || files.compareStrings(a.enclosing.qualname, b.enclosing.qualname);
+}
+
+function discoveryOrder(call) {
+  if (call.api.id !== 'discovery.prompt') return '';
+  const descriptor = call.analysis && call.analysis.discoveryDescriptor;
+  return descriptor && Array.isArray(descriptor.inputs) ? JSON.stringify(descriptor.inputs.map((i) => [i.file, i.path, i.slot, i.role])) : '';
 }
 
 /**
@@ -584,7 +729,7 @@ function dedupeCalls(calls) {
   const out = [];
   let prevKey = null;
   for (const call of calls) {
-    const key = JSON.stringify([call.file, call.line, call.column, call.endLine, call.api.id, viaKey(call), renderPrompt(call.prompt)]);
+    const key = JSON.stringify([call.file, call.line, call.column, call.endLine, call.api.id, viaKey(call), renderPrompt(call.prompt), call.analysis && call.analysis.conditions]);
     if (key !== prevKey) out.push(call);
     prevKey = key;
   }

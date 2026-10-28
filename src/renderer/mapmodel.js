@@ -51,6 +51,54 @@
     return PROVIDER_SHORT[p] || p || 'unknown';
   }
 
+  function discoveryOf(call) {
+    const value = call && call.analysis && call.analysis.discovery;
+    return value && typeof value === 'object' ? value : null;
+  }
+
+  function isPossibleDiscovery(call) {
+    const discovery = discoveryOf(call);
+    return Boolean(discovery && (discovery.confidence === 'possible' || discovery.sourceChecked !== true));
+  }
+
+  // A speculative reading cannot restrict an independently grounded reading of
+  // the same bytes. Ordinary readonly transforms still participate in edit locks.
+  function editLockRecords(records) {
+    return (records || []).filter((call) => !isPossibleDiscovery(call));
+  }
+
+  // A request can use imported prompt definitions. Save destinations come from
+  // editable literal pieces, never from the request's own file alone.
+  function promptSourceFiles(call, locks) {
+    if (!call) return { sourceFiles: [], editableFiles: [] };
+    const sourceFiles = new Set();
+    const editableFiles = new Set();
+    const pieces = L.piecesOf(call, locks);
+    for (const { seg, part, index } of L.segmentsOf(call)) {
+      if (seg.type !== 'text' || !seg.source || typeof seg.source.file !== 'string' || !seg.source.file) continue;
+      sourceFiles.add(seg.source.file);
+      const piece = L.pieceAt(pieces, seg, part, index);
+      if (!isPossibleDiscovery(call) && seg.editable && seg.source.literal && piece && !piece.locked) editableFiles.add(seg.source.file);
+    }
+    return { sourceFiles: [...sourceFiles], editableFiles: [...editableFiles] };
+  }
+
+  function promptName(call) {
+    const discovery = discoveryOf(call);
+    return call.name || (discovery && typeof discovery.title === 'string' && discovery.title.trim()) || 'Prompt';
+  }
+
+  function discoveryCoverage(inventory) {
+    const discovery = inventory && inventory.discovery;
+    if (!discovery || typeof discovery !== 'object') return null;
+    const count = (key) => Number.isInteger(discovery[key]) && discovery[key] >= 0 ? discovery[key] : 0;
+    const state = ['complete', 'partial', 'disabled', 'unavailable', 'reused'].includes(discovery.state) ? discovery.state : 'unavailable';
+    return { state, totalFiles: count('totalFiles'), reviewedFiles: count('reviewedFiles'), totalChunks: count('totalChunks'),
+      reviewedChunks: count('reviewedChunks'), cachedChunks: count('cachedChunks'), contextLimited: discovery.contextLimited === true,
+      message: typeof discovery.message === 'string' ? discovery.message : '',
+      files: Array.isArray(discovery.files) ? discovery.files.filter((f) => f && typeof f.file === 'string') : [] };
+  }
+
   /**
    * A prompt part's section label (System, User, Assistant...).
    * @param {{role?: string, slot?: string}} part
@@ -196,6 +244,7 @@
     };
     const mkItem = (call, extra) => {
       const it = Object.assign({ id: call.id, kind: 'call', call, name: call.name || 'Prompt', provider: providerShort(call), file: call.file, line: call.line }, extra);
+      if (discoveryOf(call)) it.name = promptName(call);
       byId.set(it.id, it);
       return it;
     };
@@ -271,7 +320,135 @@
       }
       shares.set(it.id, set);
     }
-    return { groups, flows, items, byId, shares, hasFlows: Array.isArray(inv && inv.flows) };
+    const promptItems = items.filter((it) => it.kind === 'call' && !isTestItem(it) && hasPromptText(it.call));
+    const promptIds = new Set(promptItems.map((it) => it.id));
+    const promptFlows = flows.map((g) => ({ ...g, steps: g.steps.map((s) => ({ ...s, items: s.items.filter((it) => promptIds.has(it.id) && !isPossibleDiscovery(it.call)) })).filter((s) => s.items.length) }))
+      .filter((g) => g.steps.length >= 2);
+    for (const g of promptFlows) g.steps.forEach((s, i) => { s.no = i + 1; s.count = g.steps.length; });
+    const detailItems = items.filter((it) => !promptIds.has(it.id));
+    const connections = ((inv && inv.connections) || []).filter((e) => byId.has(e.from) && byId.has(e.to));
+    const model = { groups, flows, items, byId, shares, promptItems, promptFlows, detailItems, connections, hasFlows: Array.isArray(inv && inv.flows) };
+    model.overview = buildOverview(model);
+    return model;
+  }
+
+  function isTestItem(item) {
+    return isTestFile(item.file) || Boolean(item.group && item.group.kind === 'tests');
+  }
+
+  // An unknown request body is a scan result, not recovered prompt text. Keep it
+  // available in Scan details, with its original reason, instead of naming it a prompt.
+  function hasPromptText(call) {
+    if (discoveryOf(call)) return true;
+    if (call && call.analysis && call.analysis.kind === 'model-input' && call.prompt.parts.length) return true;
+    return ((call && call.prompt && call.prompt.parts) || []).some((p) => (p.segments || []).some((s) =>
+      s.type === 'text' ? Boolean(String(s.value || '').trim()) : s.type === 'placeholder' || (s.type === 'dynamic' && p.role && p.role !== '*')));
+  }
+
+  /** Group prompts by their real source file; only the core's flows get arrows. */
+  function promptGroups(model, view) {
+    const byFile = (items, prefix) => {
+      const files = new Map();
+      for (const it of items.slice().sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)) {
+        if (!files.has(it.file)) files.set(it.file, { id: `${prefix}:${it.file}`, kind: 'file', name: it.file, steps: [] });
+        const g = files.get(it.file);
+        g.steps.push({ id: `${g.id}#${g.steps.length}`, name: it.name, no: g.steps.length + 1, items: [it] });
+      }
+      return [...files.values()];
+    };
+    if (view === 'details') {
+      const testItems = model.detailItems.filter(isTestItem);
+      const tests = testItems.length ? [{ id: 'tests', kind: 'tests', name: 'In tests',
+        steps: testItems.map((it, i) => ({ id: `tests#${i}`, name: it.name, no: i + 1, items: [it] })) }] : [];
+      return byFile(model.detailItems.filter((it) => !isTestItem(it)), 'details').concat(tests);
+    }
+    if (view === 'sources') return byFile(model.promptItems.filter((it) => it.call.sourceOnly), 'sources');
+    if (view === 'all') return byFile(model.promptItems, 'prompts');
+    const inFlow = new Set(model.promptFlows.flatMap((g) => g.steps.flatMap((s) => s.items.map((it) => it.id))));
+    return model.promptFlows.concat(byFile(model.promptItems.filter((it) => !inFlow.has(it.id)), 'prompts'));
+  }
+
+  function libraryGroups(model, query = '') {
+    const words = String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return promptGroups(model, 'workflows').map((g) => {
+      const file = g.kind === 'file' ? g.name : '';
+      const stem = file.split('/').pop().replace(/\.[^.]+$/, '');
+      const title = g.kind === 'file' ? stem.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').replace(/^./, (c) => c.toUpperCase()) : g.name;
+      const list = g.steps.flatMap((s) => s.items).filter((it) => words.every((w) =>
+        `${title} ${it.name} ${it.file} ${(discoveryOf(it.call) || {}).summary || ''}`.toLowerCase().includes(w) || L.callMatches(it.call, w)));
+      return { id: g.id, name: title, items: list, flow: g.kind === 'flow' };
+    }).filter((g) => g.items.length);
+  }
+
+  function readableSectionLabel(part) {
+    return ({ system: 'Rules for the AI', developer: 'Additional instructions', user: 'Message sent to the AI', human: 'Message sent to the AI',
+      assistant: 'Earlier AI reply', ai: 'Earlier AI reply', model: 'Earlier AI reply', tool: 'Information from a tool', function: 'Information from a tool',
+      instructions: 'Rules for the AI', input: 'Information sent to the AI', template: 'Prompt text', prompt: 'Prompt text', negative_prompt: 'What the image should avoid' })[part.role] || sectionLabel(part);
+  }
+
+  /** Jobs are code-established flows or request-owning functions, never source-file groups. */
+  function buildOverview(model) {
+    const possible = model.promptItems.filter((it) => isPossibleDiscovery(it.call));
+    const definitions = model.promptItems.filter((it) => it.call.sourceOnly && !isPossibleDiscovery(it.call));
+    const requests = model.promptItems.filter((it) => !it.call.sourceOnly && !isPossibleDiscovery(it.call));
+    const byId = new Map(requests.map((it) => [it.id, it]));
+    const claimed = new Set();
+    const jobs = [];
+    const excerpt = (items) => {
+      for (const it of items) {
+        const parts = it.call.prompt.parts || [];
+        const rules = parts.filter((p) => ['system', 'developer', 'instructions', 'prompt'].includes(p.role));
+        const line = firstLine({ prompt: { parts: rules.length ? rules : parts } }, 180);
+        if (line) return line;
+      }
+      return null;
+    };
+    for (const flow of model.promptFlows) {
+      const steps = flow.steps.map((s) => ({ name: s.name, callIds: s.items.map((it) => it.id).filter((id) => byId.has(id)) }))
+        .filter((s) => s.callIds.length);
+      if (steps.length < 2) continue;
+      const callIds = [...new Set(steps.flatMap((s) => s.callIds))];
+      callIds.forEach((id) => claimed.add(id));
+      const list = callIds.map((id) => byId.get(id));
+      jobs.push({ id: flow.id, name: flow.name, kind: 'sequence', steps, callIds, excerpt: excerpt(list), summary: discoverySummary(list), sharedWith: [] });
+    }
+    const owners = new Map();
+    for (const it of requests) {
+      if (claimed.has(it.id)) continue;
+      const owner = it.call.enclosing;
+      const analysis = it.call.analysis;
+      const key = analysis && analysis.kind === 'model-input' ? `image:${analysis.graph || it.file + ':' + (owner && owner.qualname || '')}`
+        : owner && ['function', 'method'].includes(owner.kind) ? `${it.file}\0${owner.qualname || owner.name}` : it.id;
+      if (!owners.has(key)) owners.set(key, []);
+      owners.get(key).push(it);
+    }
+    for (const list of owners.values()) {
+      const first = list[0];
+      const image = first.call.analysis && first.call.analysis.kind === 'model-input';
+      jobs.push({ id: 'job:' + first.id, name: image && list.length > 1 ? 'Generate images' : first.name, kind: 'request', image: Boolean(image),
+        steps: [], callIds: list.map((it) => it.id), excerpt: excerpt(list), summary: discoverySummary(list), sharedWith: [] });
+    }
+    const ownerOf = new Map(jobs.flatMap((j) => j.callIds.map((id) => [id, j.id])));
+    for (const job of jobs) {
+      const shared = new Set();
+      for (const id of job.callIds) for (const other of model.shares.get(id) || []) {
+        const otherJob = ownerOf.get(other);
+        if (otherJob && otherJob !== job.id) shared.add(otherJob);
+      }
+      job.sharedWith = [...shared];
+    }
+    const visible = new Set(model.promptItems.map((it) => it.id));
+    const connections = (model.connections || []).filter((e) => visible.has(e.from) && visible.has(e.to));
+    return { jobs, sequences: jobs.filter((j) => j.kind === 'sequence'), requests: jobs.filter((j) => j.kind === 'request'), connections,
+      definitions, possible, requestCount: requests.length, reviewCount: model.detailItems.filter((it) => !isTestItem(it)).length };
+  }
+
+  function discoverySummary(items) {
+    for (const it of items) {
+      const discovery = discoveryOf(it.call);
+      if (discovery && typeof discovery.summary === 'string' && discovery.summary.trim()) return discovery.summary.trim();
+    }
+    return null;
   }
 
   /**
@@ -426,8 +603,8 @@
 
   const api = {
     isTestFile, providerShort, sectionLabel, callState, itemState, stepState, firstLine,
-    buildModel, statsOf, orderWords, regionDiff, hunksOf, regionFor, UNREAD_KINDS,
-    providerKey, boardColumns, boardMove, PROVIDER_MARKS,
+    buildModel, statsOf, orderWords, regionDiff, hunksOf, regionFor, UNREAD_KINDS, hasPromptText, promptGroups, libraryGroups, readableSectionLabel, buildOverview,
+    providerKey, boardColumns, boardMove, PROVIDER_MARKS, discoveryOf, isPossibleDiscovery, discoveryCoverage, promptName, editLockRecords, promptSourceFiles,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.RCMapModel = api;

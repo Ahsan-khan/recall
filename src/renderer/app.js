@@ -30,7 +30,7 @@
 
   // ---------------------------------------------------------------- state
   const S = {
-    settings: { hasKey: false, verifyOnScan: false, theme: 'stone' },
+    settings: { hasKey: false, discoveryOnScan: true, verifyOnScan: false, theme: 'stone', zoom: 0.9 },
     recents: [],
     root: null,
     inv: null,
@@ -53,7 +53,9 @@
     diff: null,               // { loading, files: [...] } for Review diff
     shaSeen: new Map(),       // file -> sha256 that readSource saw
     testsOpen: false,
-    browse: 'workflows',
+    browse: 'overview',
+    libraryQuery: '',
+    editing: false,
     pop: null,
     jumpIdx: 0,
     reveal: false,
@@ -101,21 +103,27 @@
     return r || 'built by your code';
   }
   function statusHtml(it) {
-    if (it.kind === 'issue') return '<span class="status bad"><i aria-hidden="true"></i>couldn’t read</span>';
-    if (it.call.sourceOnly) return '<span class="status new">source template · runtime text may differ</span>';
+    if (it.kind === 'issue') return '<span class="status bad"><i aria-hidden="true"></i>Couldn’t fully read</span>';
+    if (M.isPossibleDiscovery(it.call)) return '<span class="status discovery-possible">Possible prompt · review needed</span>';
+    if (it.call.sourceOnly) return '<span class="status new">Found in code · use unconfirmed</span>';
     const st = M.callState(it.call);
     const v = it.call.verification || {};
-    if (st === 'bad') return '<span class="status bad"><i aria-hidden="true"></i>couldn’t read</span>';
-    if (st === 'ok') return '<span class="status ok"><b aria-hidden="true">✓</b>double-checked</span>';
+    if (st === 'bad') return '<span class="status bad"><i aria-hidden="true"></i>Couldn’t fully read</span>';
+    if (st === 'ok') return '<span class="status ok"><b aria-hidden="true">✓</b>Used in an AI request · checked</span>';
     if (st === 'look') return '<span class="status look"><i aria-hidden="true"></i>needs a look<span class="sep">·</span><button class="link" data-act="compare">compare</button></span>';
     if (st === 'pending') return '<span class="status new">checking with Claude…</span>';
     if (st === 'error') return `<span class="status new" title="${esc(v.message || '')}">couldn’t check<span class="sep">·</span><button class="link" data-act="check">try again</button></span>`;
-    if (!S.settings.hasKey) return '<span class="status new">not checked yet<span class="sep">·</span><button class="link" data-act="settings">add a key</button></span>';
-    return `<span class="status new">not checked yet${S.verifying ? '' : '<span class="sep">·</span><button class="link" data-act="check">check now</button>'}</span>`;
+    if (M.discoveryOf(it.call)) return '<span class="status discovery-checked">Claude found · source checked</span>';
+    return it.call.analysis && it.call.analysis.kind === 'model-input' ? '<span class="status new">Image model input</span>' : '<span class="status new">Used in an AI request</span>';
   }
 
   // ---------------------------------------------------------------- top bar
   function renderTop() {
+    const zoom = S.settings.zoom || 0.9;
+    $('#zoom-value').textContent = `${Math.round(zoom * 100)}%`;
+    $('[data-act="zoom-out"]').disabled = zoom <= 0.7;
+    $('[data-act="zoom-in"]').disabled = zoom >= 1.3;
+    document.documentElement.style.setProperty('--app-view-scale', String(zoom));
     const has = Boolean(S.root);
     $('#slash').hidden = !has;
     const proj = $('#proj');
@@ -127,15 +135,17 @@
     $('#stop').hidden = S.view !== 'map' || !(S.scan || (S.verifying && !S.verifying.stopping));
     $('#scanline').textContent = S.scan && S.inv ? L.progressText(S.scan.evt) : S.verifying ? L.progressText({ phase: 'verifying', ...S.verifying.evt }) : '';
     $('#theme span').textContent = THEME_NAMES[S.settings.theme] || 'Stone';
-    const label = S.browse === 'all' ? 'All prompts' : S.browse === 'sources' ? 'Source templates' : 'Workflows';
+    const label = S.browse === 'overview' ? 'What AI does in your app' : S.browse === 'all' ? 'Your AI prompts' : S.browse === 'sources' ? 'Found in code' : S.browse === 'details' ? 'Review scan' : 'How they connect';
     $('#crumb-project').textContent = projectName() || 'Your workspace';
     $('#crumb-view').textContent = label;
     $('#workspace-heading').hidden = S.view !== 'map' || !S.model;
     $('#workspace-title').textContent = label;
-    $('#workspace-description').textContent = S.browse === 'sources' ? 'Prompt text defined in your source files.' : S.browse === 'all' ? 'Every prompt, with its place in your code.' : 'The prompts behind each step, together.';
-    $('#workspace-counts').textContent = S.inv ? `${plural(S.inv.calls.length, 'AI call')} · ${plural((S.inv.templates || []).length, 'source template')}` : '';
-    $('#nav-flows').textContent = S.model ? S.model.flows.length : 0;
-    $('#nav-all').textContent = S.model ? S.model.items.filter((it) => it.kind === 'call').length : 0;
+    $('#workspace-description').textContent = S.browse === 'overview' ? 'Start with a job. Follow its steps, then open the prompt.' : S.browse === 'sources' ? 'Prompt text whose use in an AI request is not confirmed.' : S.browse === 'all' ? 'The instructions and messages your app sends to AI.' : S.browse === 'details' ? 'Things the scan could not fully read, plus messages in test files.' : 'Follow the steps established by your code.';
+    $('#nav-overview').textContent = S.model ? S.model.overview.jobs.length : 0;
+    $('#workspace-counts').textContent = S.model ? plural(S.model.promptItems.length, 'prompt') : '';
+    $('#nav-flows').textContent = S.model ? S.model.promptFlows.length : 0;
+    $('#nav-all').textContent = S.model ? S.model.promptItems.length : 0;
+    $('#nav-details').textContent = S.model ? S.model.detailItems.length : 0;
     $('#nav-templates').textContent = S.inv ? (S.inv.templates || []).length : 0;
     $('#nav-sources').hidden = !(S.inv && S.inv.templates && S.inv.templates.length);
     $$('.side-nav [data-browse]').forEach((b) => { b.classList.toggle('active', b.dataset.browse === S.browse); b.setAttribute('aria-current', b.dataset.browse === S.browse ? 'page' : 'false'); b.disabled = !S.model || S.view !== 'map'; });
@@ -146,6 +156,7 @@
   // tests. Column widths are set by layoutBoard() so the cards line up across lanes.
   function nodeTip(it, st) {
     if (it.kind === 'issue') return `<span class="tl">${esc(L.issueDetail(it.issue) || it.name)}</span><code>${esc(it.file)}:${it.line}</code>`;
+    if (M.isPossibleDiscovery(it.call)) return `<span class="tl">Possible prompt · ${esc(M.discoveryOf(it.call).reason || 'Its use as a model input needs review.')}</span><code>${esc(it.file)}:${it.line}</code>`;
     if (st === 'look') return `<span class="tw look">Needs a look: Claude read this prompt differently</span>${nodeTip(it)}`;
     const first = M.firstLine(it.call);
     const lead = it.call.prompt.parts.length
@@ -203,21 +214,23 @@
   }
   function Board() {
     const m = S.model;
-    const flows = S.browse === 'workflows' ? m.flows : [];
+    const flows = S.browse === 'workflows' ? m.promptFlows : [];
     const cols = flows.length ? M.boardColumns(m) : 1;
     const head = flows.length
       ? `<div class="colh" aria-hidden="true"><div class="corner"></div>${Array.from({ length: cols }, (_, i) => `<div class="ch">Step ${i + 1}</div>`).join('')}</div>`
       : '';
-    const quiet = flows.length || S.browse !== 'workflows' ? '' : `<p class="nowf">No workflows were found in the code${m.hasFlows ? ': none of these prompts is called in a fixed order with another' : ''}.</p>`;
-    let groups = m.groups.filter((g) => g.kind !== 'flow');
-    if (S.browse === 'sources') groups = groups.filter((g) => g.kind === 'templates');
-    if (S.browse === 'all') groups = [{ id: 'all', kind: 'all', name: 'All prompts', steps: m.items.map((it, i) => ({ name: it.name, no: i + 1, items: [it] })) }];
+    const quiet = flows.length || S.browse !== 'workflows' ? '' : '<p class="nowf">No fixed prompt sequence was found. Your prompts are grouped by file below.</p>';
+    const groups = M.promptGroups(m, S.browse).filter((g) => g.kind !== 'flow');
     return `<div class="board${flows.length ? '' : ' no-flows'}" data-cols="${cols}">${head}${quiet}${flows.map(FlowLane).join('')}${groups.map(LooseLane).join('')}</div>`;
   }
   function Stats() {
-    const s = M.statsOf(S.model);
-    const bits = [plural(s.prompts, 'prompt'), plural(s.workflows, 'workflow'), plural(s.providers, 'provider')];
-    if (S.inv.templates && S.inv.templates.length) bits.push(plural(S.inv.templates.length, 'source template'));
+    if (S.browse === 'all') {
+      const coverage = M.discoveryCoverage(S.inv);
+      const label = coverage && coverage.state !== 'complete' ? 'Code scan finished' : 'Scan complete';
+      return `<footer class="stats library-stats"><span>${esc(label)} · ${plural(S.model.promptItems.length, 'prompt')}</span><button class="link" data-act="browse" data-browse="details">${plural(S.model.detailItems.length, 'thing')} to review</button></footer>`;
+    }
+    const s = M.statsOf({ ...S.model, items: S.model.promptItems, flows: S.model.promptFlows });
+    const bits = [plural(S.model.promptItems.length, 'prompt'), plural(s.workflows, 'workflow')];
     let extra = '';
     if (s.look) extra += ` · <i class="sd look"></i>${s.look} ${s.look === 1 ? 'needs' : 'need'} a look`;
     if (s.bad) extra += ` · <i class="sd bad"></i>${s.bad} couldn’t read`;
@@ -250,13 +263,53 @@
   }
   function MapView() {
     if (S.view !== 'map' || !S.model) return StartView();
+    if (S.browse === 'overview') return Overview();
+    if (!S.model.promptItems.length && S.browse !== 'details' && S.model.detailItems.length) {
+      return `<div class="start"><h1>No prompt text recovered</h1><p>The scan found ${plural(S.model.detailItems.length, 'result')} to review. Open Scan details to see what could not be read and any prompts in test files.</p><button class="btn" data-act="browse" data-browse="details">Open scan details</button></div>`;
+    }
     if (!S.model.items.length) {
       const files = S.inv && S.inv.stats ? S.inv.stats.files : 0;
       return `<div class="start"><div class="start-mark" aria-hidden="true">{ }</div><h1>No prompts found</h1>
         <p>Iris read ${plural(files || 0, 'file')} in ${esc(projectName())} and found no code that sends a prompt to an AI model. It reads Python, JavaScript and TypeScript.</p>
         <div class="start-acts"><button class="btn big" data-act="scan">Scan again</button><button class="btn big" data-act="open-folder">Open another folder…</button></div></div>`;
     }
+    if (S.browse === 'all') return Library();
     return `<div class="scroller" id="scroller">${Board()}</div><div class="edge-r" aria-hidden="true"></div>${Stats()}`;
+  }
+
+  function libraryRows() {
+    const groups = M.libraryGroups(S.model, S.libraryQuery);
+    return groups.map((g) => `<section class="lane library-group" aria-label="${esc(g.name)}"><h2 class="lane-k">${esc(g.name)}</h2>${g.items.map((it) => `<button class="node library-row st-${M.itemState(it)}${M.isPossibleDiscovery(it.call) ? ' possible-prompt' : ''}${S.sel === it.id ? ' sel' : ''}" data-act="open" data-id="${esc(it.id)}" data-ids="${esc(it.id)}" aria-pressed="${S.sel === it.id}" data-tip="${esc(nodeTip(it))}"><span class="nm">${esc(it.name)}</span><span class="excerpt">${esc(M.firstLine(it.call, 100) || 'Exact prompt text still needs review.')}</span>${M.discoveryOf(it.call) ? `<span class="library-discovery-status">${M.isPossibleDiscovery(it.call) ? 'Possible prompt · review needed' : 'Claude found · source checked'}</span>` : ''}<span class="dot" aria-hidden="true"></span></button>`).join('')}</section>`).join('') || '<p class="library-empty">No prompts match your search.</p>';
+  }
+  function Library() {
+    return `<div class="library-search"><label for="library-q">Find a prompt</label><input id="library-q" type="search" placeholder="Search names or prompt text…" value="${esc(S.libraryQuery)}"></div><div class="scroller library-list" id="scroller">${libraryRows()}</div>${Stats()}`;
+  }
+
+  function DiscoveryNotice() {
+    const coverage = M.discoveryCoverage(S.inv);
+    if (!coverage) return '';
+    const complete = coverage.state === 'complete';
+    const title = complete ? `Claude reviewed ${coverage.reviewedFiles} of ${plural(coverage.totalFiles, 'source file')}`
+      : coverage.state === 'disabled' ? 'Claude discovery is off'
+        : coverage.state === 'reused' ? 'Saved text checked · full discovery needs a rescan'
+          : coverage.state === 'partial' ? 'Claude discovery is incomplete' : 'Claude discovery could not finish';
+    const summary = `${coverage.reviewedFiles} of ${plural(coverage.totalFiles, 'source file')}, ${coverage.reviewedChunks} of ${plural(coverage.totalChunks, 'section')} reviewed`;
+    const message = coverage.message || (coverage.state === 'disabled' ? S.settings.hasKey ? 'Turn on Claude discovery in Settings to review unfamiliar AI integrations.' : 'Add an Anthropic API key in Settings to let Claude find prompts. The code scanner’s results are shown below.' : coverage.contextLimited ? 'Source sections were reviewed with bounded surrounding context. Unsupported files and runtime-only behavior can still need review.' : complete ? 'Source checks follow Claude’s findings. Runtime behavior has not been observed.' : 'The code scanner’s results and completed discoveries are shown below.');
+    return `<aside class="discovery-coverage ${complete ? 'complete' : 'incomplete'}" aria-label="Claude discovery coverage"><details><summary>${esc(title)}</summary><p>${esc(summary)}${coverage.cachedChunks ? ` · ${plural(coverage.cachedChunks, 'section')} reused from cache` : ''}</p><p>${esc(message)}</p>${coverage.files.length ? `<ul>${coverage.files.map((f) => `<li><code>${esc(f.file)}</code> · ${esc(f.state || 'not reviewed')}${f.message ? ` — ${esc(f.message)}` : ''}</li>`).join('')}</ul>` : ''}</details>${!complete || coverage.contextLimited ? `<p class="discovery-coverage-note">${esc(message)}</p>` : ''}${coverage.state === 'disabled' ? '<button class="link" data-act="settings">Set up Claude discovery</button>' : ''}${coverage.state === 'reused' ? '<button class="link" data-act="scan">Rescan with Claude</button>' : ''}</aside>`;
+  }
+
+  function Overview() {
+    const overview = S.model.overview;
+    const excerpt = (job) => job.summary ? `<p class="overview-summary" title="${S.inv.discovery && S.inv.discovery.state === 'reused' ? 'Claude’s earlier summary. Rescan to refresh.' : 'Claude’s summary, separate from the exact prompt text.'}">${esc(job.summary)}${S.inv.discovery && S.inv.discovery.state === 'reused' ? '<span>Earlier summary · rescan to refresh</span>' : ''}</p>` : `<p class="overview-description">${job.excerpt ? `“${esc(job.excerpt)}”` : 'The message is filled in while your app runs.'}</p>`;
+    const shared = (job) => job.sharedWith.length ? `<p class="overview-shared">Shares prompt text with ${plural(job.sharedWith.length, 'other job')}</p>` : '';
+    const openButton = (id, name, classes, ids = [id]) => `<button type="button" class="${classes} node${ids.includes(S.sel) ? ' sel' : ''}" data-act="open" data-id="${esc(id)}" data-ids="${esc(ids.join(' '))}" aria-label="Open ${esc(name)}"><span class="nm">${esc(name)}</span></button>`;
+    const flows = overview.sequences.map((job) => `<article class="overview-job overview-sequence"><header><h2>${esc(job.name)}</h2><span>${plural(job.steps.length, 'connected step')}</span></header>${excerpt(job)}<ol class="overview-steps" aria-label="Steps in code order">${job.steps.map((step, i) => `<li><span class="overview-step-number">Step ${i + 1}</span>${openButton(step.callIds[0], step.name, 'overview-step', step.callIds)}</li>`).join('')}</ol>${shared(job)}</article>`).join('');
+    const requests = overview.requests.map((job) => `<article class="overview-job overview-request">${openButton(job.callIds[0], job.name, 'overview-job-open')}${excerpt(job)}${job.callIds.length > 1 ? `<details class="overview-variants"><summary>${plural(job.callIds.length, job.image ? 'prompt' : 'request')} in this job</summary>${job.callIds.map((id, i) => openButton(id, job.image ? S.model.byId.get(id).name : `Request ${i + 1}`, 'overview-variant')).join('')}</details>` : ''}${shared(job)}</article>`).join('');
+    const connections = overview.connections.length ? `<details class="overview-section overview-dataflow overview-extra"><summary>How AI jobs pass results · ${plural(overview.connections.length, 'connection')}</summary><p class="overview-section-note">“Feeds” follows a result through code. Possible connections still need review.</p>${overview.connections.map((e) => `<div class="result-link${e.kind === 'ai-inferred' ? ' possible-connection' : ''}">${openButton(e.from, S.model.byId.get(e.from).name, 'result-source')}<span>${e.kind === 'ai-inferred' ? 'Possible connection' : e.certainty === 'possible' ? 'may feed' : 'feeds'} →</span>${openButton(e.to, S.model.byId.get(e.to).name, 'result-target')}</div>`).join('')}</details>` : '';
+    const possible = overview.possible.length ? `<details class="overview-section overview-possible overview-extra"><summary>${plural(overview.possible.length, 'possible prompt')} to review</summary><p class="overview-section-note">Claude found these candidates. Their model use or exact text could not be fully confirmed.</p>${overview.possible.map((it) => openButton(it.id, it.name, 'overview-candidate')).join('')}</details>` : '';
+    const unconfirmed = overview.definitions.length ? `<details class="overview-unconfirmed"><summary>${plural(overview.definitions.length, 'prompt definition')} whose use is unconfirmed</summary><p>These are written in the code. This scan could not establish which AI request uses them.</p>${overview.definitions.map((it) => openButton(it.id, it.name, 'overview-definition')).join('')}</details>` : '';
+    const review = overview.reviewCount ? `<p class="overview-review"><button class="link" data-act="browse" data-browse="details">${plural(overview.reviewCount, 'scan item')} to review</button> · Some prompts may be missing.</p>` : '';
+    return `<div class="scroller overview-scroller" id="scroller"><div class="overview-content"><p class="overview-lead"><strong>${plural(overview.jobs.length, 'AI job')}</strong> · ${plural(overview.requestCount, 'model input')}${overview.jobs.length ? '' : ' · No jobs confirmed yet'}</p>${flows ? `<section class="overview-section"><h2 class="overview-section-title">Jobs with connected steps</h2><p class="overview-section-note">The code runs these steps in this order.</p><div class="overview-sequences">${flows}</div></section>` : ''}${requests ? `<section class="overview-section"><h2 class="overview-section-title">${flows ? 'Other AI jobs' : 'AI jobs'}</h2><div class="overview-independent">${requests}</div></section>` : ''}${connections}${review}${possible}${unconfirmed}<details class="overview-evidence"><summary>How this overview was made</summary><p>Claude’s titles and summaries explain discovered model inputs. Quoted excerpts preserve recovered prompt text. Other titles come from code functions or known model inputs. Ordered steps show call order. Links labelled “feeds” follow code-traced model outputs; possible connections are Claude’s suggestions. Source checks confirm text locations, not observed runtime behavior.</p></details></div></div><footer class="stats overview-stats"><span>Choose a job to read its prompt</span><button class="link" data-act="browse" data-browse="all">Read all prompt text</button></footer>`;
   }
 
   // Board geometry: the lane header column and the step column width. Full screen, the columns
@@ -304,9 +357,9 @@
     const old = $('#scroller');
     const top = old ? old.scrollTop : 0;
     const left = old ? old.scrollLeft : 0;
-    m.innerHTML = MapView();
+    m.innerHTML = (S.view === 'map' ? DiscoveryNotice() : '') + MapView();
     m.classList.toggle('has-board', Boolean($('#scroller')));
-    if (S.view === 'map') layoutBoard();
+    if (S.view === 'map' && S.browse !== 'all') layoutBoard();
     if (S.view === 'scanning') updateReading();
     markNodes();
     if (S.reveal) {
@@ -341,13 +394,13 @@
 
   // ---------------------------------------------------------------- the prompt panel
   function Tok(seg, cls) {
-    const label = String(seg.expr || seg.label || 'value').replace(/\s+/g, ' ');
+    const label = String(seg.label || seg.expr || 'value').replace(/[_\.]+/g, ' ').replace(/\s+/g, ' ').replace(/^./, (c) => c.toUpperCase());
     const short = label.length <= 40 ? label : String(seg.label || label.slice(0, 38) + '…');
     const words = seg.origin === 'template-var' ? 'Filled in by the framework from the template variable' : 'Filled in by your code';
-    return `<span class="tok${cls ? ' ' + cls : ''}" tabindex="0" contenteditable="false" data-tip="${esc(`${words}: <code>${esc(seg.expr)}</code>`)}">{${esc(short)}}</span>`;
+    return `<span class="tok${cls ? ' ' + cls : ''}" tabindex="0" contenteditable="false" aria-label="Filled in by your app: ${esc(short)}" data-tip="${esc(`${words}: <code>${esc(seg.expr)}</code>`)}">${esc(short)}</span>`;
   }
   function Dyn(seg, cls) {
-    return `<span class="dyn${cls ? ' ' + cls : ''}" contenteditable="false" tabindex="0" data-tip="${esc(`Comes from <code>${esc(seg.expr)}</code>`)}">// decided when your app runs: ${esc(plainReason(seg))}</span>`;
+    return `<span class="dyn${cls ? ' ' + cls : ''}" contenteditable="false" tabindex="0" data-tip="${esc(`Comes from <code>${esc(seg.expr)}</code>`)}">Filled in while your app runs: ${esc(plainReason(seg))}</span>`;
   }
   function sharedTip(ids) {
     const names = [...ids].map((id) => (item(id) || {}).name).filter(Boolean);
@@ -359,7 +412,7 @@
     const out = [];
     let n = 0;
     ((call.prompt && call.prompt.parts) || []).forEach((part, pi) => {
-      out.push({ sec: M.sectionLabel(part), role: part.role });
+      out.push({ sec: M.readableSectionLabel(part), role: part.role });
       let cur = [];
       let meta = { shared: new Set(), chg: false };
       let any = false;
@@ -370,9 +423,10 @@
         if (seg.type === 'placeholder') { cur.push(Tok(seg)); return; }
         if (seg.type === 'dynamic') { cur.push(Dyn(seg)); return; }
         const piece = L.pieceAt(pieces, seg, pi, si);
-        const why = readonlyWhy(seg, piece);
-        const editable = !opts.readonly && !why && piece;
-        const e = editable ? S.edits.get(piece.key) : null;
+        const why = M.isPossibleDiscovery(call) ? 'This possible prompt needs review before it can be edited.' : readonlyWhy(seg, piece);
+        const writable = !why && piece;
+        const editable = !opts.readonly && S.editing && writable;
+        const e = writable ? S.edits.get(piece.key) : null;
         const value = e ? e.value : L.shownValue(piece, seg);
         const lines = String(value).split('\n');
         const orig = String(seg.value).split('\n');
@@ -381,7 +435,7 @@
           if (e && pc !== orig[i]) meta.chg = true;
           cur.push(editable
             ? `<span class="t" contenteditable="plaintext-only" spellcheck="false" data-k="${esc(piece.key)}" data-pl="${pi}:${si}" data-i="${i}">${esc(pc)}</span>`
-            : `<span class="t ro"${opts.readonly ? '' : ` data-tip="${esc('Can’t be edited here: ' + esc(why || ''))}"`}>${esc(pc)}</span>`);
+            : `<span class="t ${writable ? 'view' : 'ro'}"${opts.readonly || writable ? '' : ` data-tip="${esc('Can’t be edited here: ' + esc(why || ''))}"`}>${esc(pc)}</span>`);
           if (i < lines.length - 1) flush();
         });
       });
@@ -396,10 +450,44 @@
       return `<div class="ln${l.chg ? ' chg' : ''}${sh ? ' shr' : ''}"><span class="g"${sh ? ` data-tip="${esc(sharedTip(l.shared))}"` : ''}>${l.n}</span><span class="c">${l.html || ''}</span></div>`;
     }).join('');
   }
+  function promptEditState(it) {
+    if (!it || it.kind !== 'call') return { editableFiles: [], sourceFiles: it && it.file ? [it.file] : [], reason: 'This scan result has no editable prompt text.' };
+    const sources = M.promptSourceFiles(it.call, S.locks);
+    const editableFiles = sources.editableFiles.filter((file) => !fileChanged(file));
+    if (editableFiles.length) return { ...sources, editableFiles, reason: '' };
+    const pieces = L.piecesOf(it.call, S.locks);
+    const text = L.segmentsOf(it.call).find(({ seg }) => seg.type === 'text');
+    const reason = M.isPossibleDiscovery(it.call) ? 'This possible prompt needs review before it can be edited.'
+      : text ? readonlyWhy(text.seg, L.pieceAt(pieces, text.seg, text.part, text.index)) || 'Iris cannot write this text back exactly.'
+        : 'This prompt is filled in while your app runs. No editable text was found in the code.';
+    return { ...sources, editableFiles, sourceFiles: sources.sourceFiles.length ? sources.sourceFiles : [it.file], reason };
+  }
+  function EditSourceStrip(it) {
+    const state = promptEditState(it);
+    const dirty = dirtyEdits();
+    const reviewMode = S.pane === 'diff';
+    const files = reviewMode ? [...new Set(dirty.map((edit) => edit.file))] : state.editableFiles.length ? state.editableFiles : state.sourceFiles;
+    const fileList = files.map((file) => `<code class="source-destination" title="${esc(S.root)} / ${esc(file)}">${esc(file)}</code>`).join('<span class="source-file-separator" aria-hidden="true">·</span>');
+    const label = reviewMode ? 'Save targets' : state.editableFiles.length ? 'Edits save to' : 'Source';
+    const edit = state.editableFiles.length && S.pane === 'prompt' && !S.editing
+      ? `<button class="btn ${dirty.length ? 'quiet' : 'primary'} source-edit-button" data-act="edit-prompt"${S.saving ? ' disabled' : ''}>Edit prompt</button>` : '';
+    const message = state.editableFiles.length ? '' : state.reason;
+    return `<div class="prompt-source-strip" aria-label="Linked codebase and save destination"><div class="source-link-info"><span class="source-codebase" title="${esc(S.root)}">Codebase · <strong>${esc(projectName())}</strong></span><div class="source-files"><span>${label}</span>${fileList}</div>${message ? `<p class="source-edit-note">${esc(message)}</p>` : ''}</div>${edit}</div>`;
+  }
+  function editorFocused() { return Boolean(S.sel) && (S.editing || S.pane === 'diff'); }
+  function finishEdit() {
+    if (S.saving) return;
+    S.editing = false;
+    S.pane = 'prompt';
+    renderPanel();
+    requestAnimationFrame(layoutBoard);
+    const edit = $('.source-edit-button');
+    if (edit) edit.focus({ preventScroll: true });
+  }
   function Header(it) {
     const step = it.step;
     const g = it.group;
-    const where = g.kind === 'flow' ? `${esc(g.name)} <span class="dim">· step ${step.no} of ${step.count}</span>` : esc(g.name);
+    const where = it.kind === 'call' && M.isPossibleDiscovery(it.call) ? 'Possible prompt · needs review' : g.kind === 'flow' ? `${esc(g.name)} <span class="dim">· step ${step.no} of ${step.count}</span>` : it.call && it.call.sourceOnly ? 'Text found in your code' : '';
     let versions = '';
     if (step.items.length > 1) {
       const names = step.items.map((v) => v.provider);
@@ -415,10 +503,13 @@
       meta = c.sourceOnly ? '<span>Source definition</span>' : `<span>${esc(it.provider)} · ${c.model && c.model.value ? esc(c.model.value) : '<span class="dim">model not named</span>'}</span>`;
     }
     const fn = step.fn ? `<code class="fn">${esc(step.fn)}()</code>` : '';
+    if (editorFocused()) return `<div class="ph editor-heading"><div class="editor-heading-top"><span>${S.pane === 'diff' ? 'Review changes' : 'Edit prompt'}</span><button class="x" data-act="finish-edit" aria-label="Close editor"${S.saving ? ' disabled' : ''}>×</button></div><h1 id="prompt-title">${esc(it.name)}</h1>${EditSourceStrip(it)}</div>`;
+    const attention = it.kind === 'issue' || (it.kind === 'call' && (M.isPossibleDiscovery(it.call) || ['bad', 'look', 'error', 'pending'].includes(M.callState(it.call))));
+    const status = `<p id="ph-status">${statusHtml(it)}</p>`;
     return `<div class="ph">
-      <div class="ph-1"><h1>${esc(it.name)}</h1><span class="ph-wf">${where}</span><span class="gap"></span><span id="ph-status">${statusHtml(it)}</span>
+      <div class="ph-1"><h1 id="prompt-title">${esc(it.name)}</h1><span class="gap"></span>
         <button class="x" data-act="close" aria-label="Close (Esc)"><kbd>Esc</kbd></button></div>
-      <div class="ph-2">${meta}${versions}<span class="gap"></span>${fn}<span class="file" title="${esc(it.file)}, line ${it.line}">${esc(it.file)}:${it.line}</span></div></div>`;
+      ${where ? `<p class="ph-wf">${where}</p>` : ''}${attention ? status : ''}${versions}${EditSourceStrip(it)}<details class="prompt-origin"><summary>Code details</summary>${attention ? '' : status}<div class="ph-2">${meta}<span class="gap"></span>${fn}<span class="source-callsite-label">${it.kind === 'issue' ? 'Found at' : it.call.sourceOnly ? 'Defined in' : 'Used in'}</span><span class="file" title="${esc(it.file)}, line ${it.line}">${esc(it.file)}:${it.line}</span></div>${it.kind === 'call' ? `<p>Claude’s explanations are separate from source text. Source checks confirm the text location; model use can still need review.</p><p>${S.settings.hasKey ? '<button class="link" data-act="check">Check with Claude</button>' : '<button class="link" data-act="settings">Set up an independent check</button>'}</p>` : ''}</details></div>`;
   }
   function UnreadBody(it) {
     if (it.kind === 'issue') {
@@ -433,12 +524,48 @@
       ${issue ? `<p class="dim">${esc(sentence(issue.message || L.issueTitle(issue.kind)))} <code>${esc(issue.file)}:${issue.line}</code></p>` : ''}</div></div>`;
   }
   function PromptBody(it) {
-    if (it.kind === 'issue' || !it.call.prompt.parts.length) return UnreadBody(it);
-    const note = it.call.sourceOnly ? '<p class="template-notice">This is a template defined in your source file. Saved settings or runtime values can replace or format it. Editing here changes this definition.</p>' : '';
+    if (it.kind === 'issue') return UnreadBody(it);
+    if (!it.call.prompt.parts.length) return DiscoveryContext(it) + (M.isPossibleDiscovery(it.call) ? '<div class="unread"><div><h3>Exact prompt text needs review</h3><p>This candidate stays visible, but Iris could not recover its exact text. Editing is disabled.</p></div></div>' : UnreadBody(it));
+    const note = it.call.sourceOnly ? '<p class="template-notice">This text is defined in your code. Your app may replace it with saved settings or runtime values. Its use in an AI request is not confirmed.</p>' : '';
     const local = !it.call.sourceOnly && it.call.prompt.parts.some((p) => p.segments.some((s) => s.type === 'dynamic' || s.type === 'placeholder'))
       ? (S.inv.templates || []).filter((t) => t.file === it.file) : [];
-    const related = local.length ? `<div class="source-links"><span>Source templates in this file</span>${local.map((t) => `<button class="link" data-act="open" data-id="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>` : '';
-    return `${note}${related}<div class="ed-surf">${Lines(buildLines(it.call))}</div>`;
+    const related = local.length ? `<details class="source-links"><summary>Other prompt text in this file</summary>${local.map((t) => `<button class="link" data-act="open" data-id="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</details>` : '';
+    const shared = new Set(L.segmentsOf(it.call).flatMap(({ seg }) => seg.sharedBy || [])); shared.delete(it.id);
+    const warning = S.editing && shared.size ? `<p class="shared-edit-note">Some text is shared with ${plural(shared.size, 'other prompt')}. Editing it changes that shared text everywhere it is used.</p>` : '';
+    const values = it.call.prompt.parts.some((p) => p.segments.some((s) => s.type !== 'text')) ? '<p class="value-help">Highlighted values are filled in by your app and stay in place.</p>' : '';
+    const conditions = (it.call.analysis && it.call.analysis.conditions || []).map((c) => `<code>${esc(c.expr)}</code> is ${c.value ? 'true' : 'false'}`).join(' and ');
+    if (S.editing) return `${conditions ? `<p class="editor-condition">This version: ${conditions}</p>` : ''}${warning}<div class="ed-surf" aria-label="Prompt text">${Lines(buildLines(it.call))}</div>${values}`;
+    const discovery = DiscoveryContext(it);
+    const context = PromptContext(it);
+    return `${note}${discovery}<div class="ed-surf" aria-label="Exact prompt text">${Lines(buildLines(it.call))}</div>${values}${context ? `<details class="prompt-more"><summary>When this runs and what it affects</summary>${context}</details>` : ''}${related}`;
+  }
+
+  function DiscoveryContext(it) {
+    const discovery = M.discoveryOf(it.call);
+    if (!discovery) return '';
+    const possible = M.isPossibleDiscovery(it.call);
+    const reason = discovery.reason ? `<p>${esc(discovery.reason)}</p>` : '';
+    const reused = S.inv.discovery && S.inv.discovery.state === 'reused';
+    const summary = discovery.summary ? `<div class="discovery-explanation"><h3>What it does <span>· ${reused ? 'Claude’s earlier summary' : 'Claude’s summary'}</span></h3><p>${esc(discovery.summary)}</p>${reused ? '<p class="discovery-source-note">Text was rechecked after saving. Rescan to refresh Claude’s explanation.</p>' : ''}</div>` : '';
+    const note = possible ? `<p class="discovery-candidate-note">${discovery.sourceChecked === true ? 'Its source text was matched, but Claude marked its model use as uncertain.' : 'Iris could not fully verify this candidate against the source.'} It stays visible for review. Editing is disabled.</p>` : '<p class="discovery-source-note">Claude identified this model input. Iris checked its text against the source code.</p>';
+    const evidence = Array.isArray(discovery.evidence) ? discovery.evidence.filter((e) => e && typeof e.file === 'string') : [];
+    return `<section class="prompt-discovery${possible ? ' possible' : ''}" aria-label="Claude discovery">${summary}${possible ? note : ''}<details class="discovery-evidence"><summary>Discovery details</summary>${possible ? '' : note}${reason}${evidence.length ? `<ul>${evidence.map((e) => `<li><code>${esc(e.file)}:${esc(e.line)}</code>${e.reason ? ` — ${esc(e.reason)}` : ''}</li>`).join('')}</ul>` : ''}</details></section>`;
+  }
+
+  function PromptContext(it) {
+    const analysis = it.call.analysis || {};
+    const conditions = (analysis.conditions || []).map((c) => `<span><code>${esc(c.expr)}</code> is ${c.value ? 'true' : 'false'}</span>`);
+    const when = conditions.length ? `<p class="prompt-conditions"><strong>This version is used when</strong> ${conditions.join(' and ')}</p>` : '';
+    const downstream = analysis.downstream || [];
+    const key = (p) => p.map((s) => `${s.file}:${s.line}:${s.input}`).join('/');
+    const paths = downstream.filter((d) => !downstream.some((other) => other.path.length > d.path.length && key(other.path).startsWith(key(d.path) + '/')));
+    const image = paths.length ? `<div class="prompt-impact"><h3>What this prompt affects</h3>${analysis.polarity === 'negative' ? '<p>Describes what the image should avoid.</p>' : analysis.polarity === 'positive' ? '<p>Describes what the image should contain.</p>' : ''}${paths.map((d) => `<ol class="impact-path" aria-label="Linked image steps">${d.path.map((step) => `<li title="${esc(step.file)}:${step.line} · ${esc(step.input)}">${esc(step.name)}</li>`).join('')}</ol>`).join('')}</div>` : analysis.kind === 'model-input' ? '<p class="prompt-flow-note">This text enters the image model’s text encoder. No later workflow link could be confirmed.</p>' : '';
+    const incoming = S.model.connections.filter((e) => e.to === it.id);
+    const outgoing = S.model.connections.filter((e) => e.from === it.id);
+    const link = (id, words) => `<p>${words} <button class="link" data-act="open" data-id="${esc(id)}">${esc(S.model.byId.get(id).name)}</button></p>`;
+    const dependencies = incoming.length || outgoing.length ? `<div class="prompt-dependencies"><h3>Connected AI steps</h3>${incoming.map((e) => link(e.from, e.kind === 'ai-inferred' ? 'Possible connection from' : e.certainty === 'possible' ? 'May use output from' : 'Uses output from')).join('')}${outgoing.map((e) => link(e.to, e.kind === 'ai-inferred' ? 'Possible connection to' : e.certainty === 'possible' ? 'Output may feed' : 'Output feeds')).join('')}</div>` : '';
+    const limit = analysis.branchLimit ? '<p class="prompt-flow-note">This input has many branches. Some remaining alternatives are marked as runtime values.</p>' : '';
+    return when + image + dependencies + limit;
   }
 
   // ---------------------------------------------------------------- review diff
@@ -570,10 +697,14 @@
   // ---------------------------------------------------------------- the slim bar
   function Bar() {
     const n = dirtyEdits().length;
+    const selected = item(S.sel);
+    const state = promptEditState(selected);
+    const canEdit = state.editableFiles.length > 0;
     if (S.saving) return '<span class="msg"><i class="cd" aria-hidden="true"></i>Saving…</span><span class="gap"></span>';
     if (S.pane === 'diff') {
-      return `<span class="msg">Nothing in your project changes until you save.</span><span class="gap"></span>
-        <button class="btn quiet small" data-act="back">Back</button><button class="btn primary small" data-act="save"${n ? '' : ' disabled'}>Save <kbd>Ctrl S</kbd></button>`;
+      const targets = [...new Set(dirtyEdits().map((edit) => edit.file))];
+      return `<span class="msg">Save into ${targets.map((file) => `<code>${esc(file)}</code>`).join(', ')}</span><span class="gap"></span>
+        <button class="btn quiet small" data-act="back">Back</button><button class="btn primary small" data-act="save"${n ? '' : ' disabled'}>Save to codebase <kbd>Ctrl S</kbd></button>`;
     }
     if (S.pane === 'compare') {
       return '<span class="msg">The scanner shows exactly what is in your file.</span><span class="gap"></span><button class="btn quiet small" data-act="back">Close</button>';
@@ -584,13 +715,17 @@
     }
     if (n) {
       return `<span class="msg"><i class="cd" aria-hidden="true"></i>${plural(n, 'change')}</span><button class="btn quiet small" data-act="undo">Undo</button><span class="gap"></span>
-        <button class="btn small" data-act="review">Review diff</button><button class="btn primary small" data-act="save">Save <kbd>Ctrl S</kbd></button>`;
+        <button class="btn primary" data-act="review">Review changes</button>`;
     }
     if (S.saved) return `<span class="msg"><b class="okc" aria-hidden="true">✓</b>Saved into <code>${esc(L.joinWords(S.saved.files))}</code></span><button class="btn quiet small" data-act="undo-save">Undo</button><span class="gap"></span>`;
     if (S.flash) return `<span class="msg">${esc(S.flash)}</span><span class="gap"></span>`;
+    if (S.editing && canEdit) return '<span class="msg">No unsaved changes</span><span class="gap"></span><button class="btn" data-act="finish-edit">Close editor</button>';
     return '';
   }
   function renderBar() {
+    const headerEdit = $('.source-edit-button');
+    if (headerEdit) headerEdit.disabled = Boolean(S.saving);
+    for (const button of $$('#panel [data-act="finish-edit"]')) button.disabled = Boolean(S.saving);
     const bar = $('#ebar');
     if (!bar) return;
     const html = Bar();
@@ -604,14 +739,22 @@
     const it = item(S.sel);
     const open = Boolean(it) && S.view === 'map';
     const was = !panel.hidden;
+    const focused = open && editorFocused();
     panel.hidden = !open;
-    document.body.classList.toggle('split', open);
+    document.body.classList.toggle('split', open && !focused);
+    document.body.classList.toggle('focus-editor', focused);
+    $('#editor-backdrop').hidden = !focused;
+    for (const el of $$('.sidebar, #top, #workspace-heading, #map')) el.inert = focused;
+    panel.setAttribute('role', focused ? 'dialog' : 'complementary');
+    if (focused) { panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'prompt-title'); }
+    else { panel.removeAttribute('aria-modal'); panel.removeAttribute('aria-labelledby'); }
     if (!open) { panel.innerHTML = ''; if (was) requestAnimationFrame(layoutBoard); return; }
     let pane = S.pane;
     if (pane === 'compare' && (it.kind !== 'call' || M.callState(it.call) !== 'look')) pane = S.pane = 'prompt';
     const body = pane === 'diff' ? DiffBody() : pane === 'compare' ? CompareBody(it) : PromptBody(it);
     panel.innerHTML = `${Header(it)}<div class="pb pb-${pane}" id="pb">${body}</div><div class="ebar" id="ebar" role="status" aria-live="polite"></div>`;
     renderBar();
+    if (focused) { const first = $('[data-act="back"]', panel) || $('.t[contenteditable]', panel) || $('[data-act="finish-edit"]', panel); if (first) first.focus({ preventScroll: true }); }
   }
   function renderStatusOnly() {
     const it = item(S.sel);
@@ -620,6 +763,7 @@
   }
   function render() {
     document.body.dataset.view = S.view;
+    document.body.dataset.browse = S.browse;
     document.body.classList.toggle('first', S.view !== 'map');
     renderTop();
     renderPanel();
@@ -691,7 +835,7 @@
       applyInventory(inv, { reveal: first || opts.first });
       if (!opts.quiet) announce(`Scan finished: ${plural(inv.calls.length, 'prompt')} found.`);
       loadRecents();
-      if (S.settings.hasKey && S.settings.verifyOnScan) verify(null);
+      if (!inv.discovery && S.settings.hasKey && S.settings.verifyOnScan) verify(null);
       return;
     }
     S.scanError = cancelled ? 'You stopped the scan.' : `The scan didn’t finish: ${failure ? errText(failure) : 'it returned no results'}.`;
@@ -717,9 +861,9 @@
     const carry = opts.carry || dirtyEdits();
     const first = !S.model;
     S.inv = inv;
-    S.locks = L.lockedPieces(sourceRecords(inv));
+    S.locks = L.lockedPieces(M.editLockRecords(sourceRecords(inv)));
     S.model = M.buildModel(inv);
-    if (first) S.browse = !S.model.flows.length && (inv.templates || []).length ? 'sources' : 'workflows';
+    if (first) { S.browse = 'overview'; S.libraryQuery = ''; }
     if (S.browse === 'sources' && !(inv.templates || []).length) S.browse = 'workflows';
     S.shaSeen = new Map();
     S.view = 'map';
@@ -732,10 +876,12 @@
       const part = call && call.prompt.parts[e.part];
       const seg = part && part.segments[e.index];
       const key = seg && seg.type === 'text' && seg.source ? L.pieceKey(seg.source) : null;
-      if (key && seg.editable && seg.source.literal && seg.value === e.original && !S.locks.has(key)) S.edits.set(key, { ...e, key, source: seg.source, file: seg.source.file });
+      if (key && !M.isPossibleDiscovery(call) && seg.editable && seg.source.literal && seg.value === e.original && !S.locks.has(key)) S.edits.set(key, { ...e, key, source: seg.source, file: seg.source.file });
       else dropped++;
     }
     if (!item(S.sel)) { S.sel = null; S.pane = 'prompt'; }
+    if (!S.sel && S.browse === 'all' && S.model.promptItems.length) S.sel = S.model.promptItems[0].id;
+    S.editing = false;
     if (!item(S.cur)) S.cur = S.model.items.length ? S.model.items[0].id : null;
     S.reveal = Boolean(opts.reveal);
     render();
@@ -799,7 +945,7 @@
   function setPiece(k, pl, value) {
     const it = item(S.sel);
     const piece = piecesOfSel().get(k);
-    if (!it || !piece || piece.locked) return;
+    if (!it || !piece || piece.locked || M.isPossibleDiscovery(it.call)) return;
     const v = value != null ? value : spansOf(k, pl).map((x) => x.textContent).join('\n');
     const clean = v.replace(/\r\n?/g, '\n');
     const [part, index] = pl.split(':').map(Number);
@@ -898,7 +1044,7 @@
       S.edits = new Map(carry.map((e) => [e.key, e]));
       await scan({ quiet: true });
     }
-    if (S.inv && S.settings.hasKey && S.settings.verifyOnScan) {
+    if (S.inv && !S.inv.discovery && S.settings.hasKey && S.settings.verifyOnScan) {
       const ids = L.recheckAfterSave(S.inv);
       if (ids.length) verify(ids);
     }
@@ -963,7 +1109,7 @@
   // ---------------------------------------------------------------- opening nodes
   function open(id) {
     if (!item(id)) return;
-    if (S.sel !== id) { S.pane = 'prompt'; S.diff = null; }
+    if (S.sel !== id) { S.pane = 'prompt'; S.diff = null; S.editing = false; }
     S.sel = id;
     S.cur = id;
     closePop();
@@ -975,6 +1121,7 @@
   }
   function close() {
     S.sel = null;
+    S.editing = false;
     S.pane = 'prompt';
     render();
   }
@@ -986,11 +1133,21 @@
     const lanes = laneCards();
     const all = lanes.flat();
     if (!all.length) return;
+    if (S.browse === 'all') {
+      const at = Math.max(0, all.findIndex((n) => n.dataset.ids.split(' ').includes(S.sel || S.cur)));
+      const next = Math.max(0, Math.min(all.length - 1, at + (key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1)));
+      S.kbd = true;
+      if (S.sel) open(all[next].dataset.id);
+      else { S.cur = all[next].dataset.id; markNodes(); reveal(all[next]); all[next].focus({ preventScroll: true }); }
+      return;
+    }
     if (!S.kbd && !S.sel) {
       S.kbd = true;
       if (!S.cur || !all.some((n) => n.dataset.ids.split(' ').includes(S.cur))) S.cur = all[0].dataset.id;
       markNodes();
       reveal(all.find((n) => n.dataset.ids.split(' ').includes(S.cur)));
+      const first = all.find((n) => n.dataset.ids.split(' ').includes(S.cur));
+      if (first) first.focus({ preventScroll: true });
       return;
     }
     S.kbd = true;
@@ -1003,7 +1160,7 @@
     const n = lanes[to.lane][to.card];
     if (!n) return;
     if (S.sel) open(n.dataset.id);
-    else { S.cur = n.dataset.id; markNodes(); reveal(n); }
+    else { S.cur = n.dataset.id; markNodes(); reveal(n); n.focus({ preventScroll: true }); }
   }
   // Scrolls a card into view inside the board, clear of the sticky lane headers and STEP row.
   function reveal(n) {
@@ -1015,8 +1172,9 @@
     const head = ($('.colh', sc) || { offsetHeight: 0 }).offsetHeight;
     const pad = 16;
     // sideways: whole step columns, so the card and the columns before it start on a clean edge
-    const colw = parseFloat(getComputedStyle($('.board', sc)).getPropertyValue('--colw')) || 0;
-    const gap = parseFloat(getComputedStyle($('.board', sc)).getPropertyValue('--gap')) || 0;
+    const board = $('.board', sc);
+    const colw = board ? parseFloat(getComputedStyle(board).getPropertyValue('--colw')) || 0 : 0;
+    const gap = board ? parseFloat(getComputedStyle(board).getPropertyValue('--gap')) || 0 : 0;
     if (colw) {
       const k = Math.max(0, Math.round((r.left - box.left + sc.scrollLeft - lane) / colw));
       const room = sc.clientWidth - lane;
@@ -1067,7 +1225,8 @@
   function jumpItems() {
     const q = ($('#jq') ? $('#jq').value : '').trim();
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return S.model.items.slice(0, 12);
+    const candidates = S.browse === 'details' ? S.model.detailItems : S.model.promptItems;
+    if (!words.length) return candidates.slice(0, 12);
     // names first, then workflow, provider and file, then prompt text
     const rank = (it) => {
       const name = it.name.toLowerCase();
@@ -1077,7 +1236,7 @@
       if (it.kind === 'call' && words.every((w) => hay.includes(w) || L.callMatches(it.call, w))) return 3;
       return -1;
     };
-    return S.model.items.map((it, i) => ({ it, r: rank(it), i })).filter((x) => x.r >= 0)
+    return candidates.map((it, i) => ({ it, r: rank(it), i })).filter((x) => x.r >= 0)
       .sort((a, b) => a.r - b.r || a.i - b.i).slice(0, 12).map((x) => x.it);
   }
   function renderJump() {
@@ -1129,13 +1288,15 @@
     const folder = rc && rc.platform === 'win32' ? '<code>%APPDATA%\\Iris</code>' : 'Iris’s own data folder';
     const typed = $('#api-key') ? $('#api-key').value : '';
     box.innerHTML = `<div class="sh-h"><h2 id="sh-t">Settings</h2><span class="gap"></span><button class="x" data-act="sheet-close" aria-label="Close (Esc)"><kbd>Esc</kbd></button></div>
-      <section class="sh-s"><h3>Claude’s check</h3>
-        <p class="sh-p">Claude reads the same code on its own. A prompt is double-checked only when both readings match character for character.</p>
+      <section class="sh-s"><h3>Claude discovery</h3>
+        <p class="sh-p">Claude reads source code to find prompts, explain their purpose and suggest connections. Iris then checks the source text. Uncertain findings stay visible for review.</p>
         <label class="fl" for="api-key">Anthropic API key</label>
         <div class="key-row"><input type="password" id="api-key" autocomplete="off" spellcheck="false" placeholder="${s.hasKey ? 'A key is saved. Paste a new one to replace it' : 'sk-ant-…'}"><button class="btn primary small" data-act="key-save" id="key-save" disabled>Save key</button></div>
         <p class="sh-note ${esc(tone)}" id="key-status">${esc(bad || done || words.text)}</p>
         ${s.hasKey && s.keySource !== 'env' ? '<button class="link" data-act="key-clear">Remove the saved key</button>' : ''}
-        <label class="sw${s.hasKey ? '' : ' off'}"><input type="checkbox" id="verify-on-scan"${s.hasKey && s.verifyOnScan ? ' checked' : ''}${s.hasKey ? '' : ' disabled'}><span class="sw-t"><span></span></span>Check every scan with Claude</label>
+        <label class="sw${s.hasKey ? '' : ' off'}"><input type="checkbox" id="discover-on-scan"${s.discoveryOnScan !== false ? ' checked' : ''}${s.hasKey ? '' : ' disabled'}><span class="sw-t"><span></span></span>Use Claude to find prompts on every scan</label>
+        <p class="sh-note">Source code is sent to Anthropic when Claude discovery or an independent check runs. Unchanged discovery results can be reused.</p>
+        <details class="independent-check-setting"><summary>Independent prompt check</summary><p class="sh-p">For a second reading, open a prompt, expand “Code details”, and choose “Check with Claude”. Iris compares the two readings character for character.</p></details>
       </section>
       <section class="sh-s"><h3>Theme</h3>
         <div class="seg" role="radiogroup" aria-label="Theme">${THEMES.map((t) => `<button role="radio" aria-checked="${s.theme === t}" class="${s.theme === t ? 'on' : ''}" data-act="set-theme" data-theme="${t}"><i class="sw-${t}" aria-hidden="true"></i>${THEME_NAMES[t]}<kbd>Alt ${THEME_KEYS[t]}</kbd></button>`).join('')}</div>
@@ -1158,9 +1319,15 @@
       if (S.model) { renderMap(); renderStatusOnly(); }
       return true;
     } catch (err) {
-      fillSettings(null, `Couldn’t save that: ${errText(err)}.`);
+      const message = `Couldn’t save that: ${errText(err)}.`;
+      if ($('#settings')) fillSettings(null, message); else flash(message);
       return false;
     }
+  }
+
+  function resizeView(delta, reset = false) {
+    const zoom = reset ? 1 : Math.max(0.7, Math.min(1.3, Math.round(((S.settings.zoom || 0.9) + delta) * 100) / 100));
+    return updateSettings({ zoom });
   }
 
   // ---------------------------------------------------------------- themes
@@ -1186,6 +1353,8 @@
     scan: () => { closePop(); S.note = null; scan(); },
     cancel,
     review,
+    'edit-prompt': () => { const selected = item(S.sel); if (S.saving || !selected || selected.kind !== 'call' || M.isPossibleDiscovery(selected.call)) return; S.editing = true; S.saved = null; renderPanel(); const first = $('#pb .t[contenteditable]'); if (first) first.focus(); },
+    'finish-edit': finishEdit,
     compare: () => { S.pane = 'compare'; renderPanel(); },
     back: () => { S.pane = 'prompt'; renderPanel(); },
     check: () => { const it = item(S.sel); if (it && it.kind === 'call') verify([it.id]); },
@@ -1194,13 +1363,16 @@
     'undo-save': undoSave,
     dismiss: () => { S.note = null; renderBar(); },
     theme: () => setTheme(THEMES[(THEMES.indexOf(S.settings.theme) + 1) % THEMES.length], true),
-    browse: (el) => { S.browse = el.dataset.browse; S.sel = null; S.pane = 'prompt'; render(); },
+    'zoom-out': () => resizeView(-0.1),
+    'zoom-in': () => resizeView(0.1),
+    'zoom-reset': () => resizeView(0, true),
+    browse: (el) => { S.browse = el.dataset.browse; S.sel = S.browse === 'all' ? (S.model.promptItems[0] || {}).id || null : null; S.editing = false; S.pane = 'prompt'; render(); },
     'set-theme': (el) => setTheme(el.dataset.theme, true),
     settings: openSettings,
     'sheet-close': () => closeSheet(false),
     'sheet-yes': () => closeSheet(true),
     'sheet-no': () => closeSheet(false),
-    'key-save': () => { const v = $('#api-key').value.trim(); if (v) updateSettings({ apiKey: v }, 'Key saved, encrypted on this computer.').then((ok) => { if (ok && S.inv && S.settings.verifyOnScan) verify(null); }); },
+    'key-save': () => { const v = $('#api-key').value.trim(); if (v) updateSettings({ apiKey: v }, 'Key saved, encrypted on this computer.').then((ok) => { if (ok && S.inv && S.settings.discoveryOnScan !== false) flash('Key saved. Rescan to let Claude discover prompts.'); else if (ok && S.inv && !S.inv.discovery && S.settings.verifyOnScan) verify(null); }); },
     'key-clear': () => updateSettings({ apiKey: null }, 'The key was removed.'),
   };
 
@@ -1212,9 +1384,10 @@
       if (el && !el.disabled && ACT[el.dataset.act]) ACT[el.dataset.act](el, e);
     });
     document.addEventListener('change', (e) => {
-      if (e.target.id === 'verify-on-scan') updateSettings({ verifyOnScan: e.target.checked });
+      if (e.target.id === 'discover-on-scan') updateSettings({ discoveryOnScan: e.target.checked });
     });
     document.addEventListener('input', (e) => {
+      if (e.target.id === 'library-q') { S.libraryQuery = e.target.value; $('#scroller').innerHTML = libraryRows(); markNodes(); return; }
       if (e.target.id === 'jq') { S.jumpIdx = 0; renderJump(); return; }
       if (e.target.id === 'api-key') { $('#key-save').disabled = !e.target.value.trim(); return; }
       const el = e.target.closest && e.target.closest('.t[data-k]');
@@ -1249,13 +1422,37 @@
     const inEdit = e.target.isContentEditable;
     const k = String(e.key || '').toLowerCase();
     const mod = e.ctrlKey || e.metaKey;
+    if (mod && !e.altKey && ['-', '_', '=', '+', '0'].includes(k)) {
+      e.preventDefault();
+      if (k === '0') resizeView(0, true); else resizeView(k === '-' || k === '_' ? -0.1 : 0.1);
+      return;
+    }
     if (e.altKey && !mod && (/^[123]$/.test(e.key) || /^Digit[123]$/.test(e.code))) { e.preventDefault(); const n = e.key.match(/[123]/) || e.code.match(/[123]/); setTheme({ 1: 'royal', 2: 'nord', 3: 'stone' }[n[0]], true); return; }
     if (S.sheet) {
       if (e.key === 'Escape') { e.preventDefault(); closeSheet(false); }
       else if (e.key === 'Enter' && e.target.id === 'api-key') { e.preventDefault(); ACT['key-save'](); }
       return;
     }
-    if (mod && k === 's') { e.preventDefault(); if (dirtyEdits().length) save(); return; }
+    if (editorFocused()) {
+      if (e.key === 'Tab') {
+        const controls = $$('#panel button:not(:disabled), #panel [contenteditable="plaintext-only"], #panel [tabindex="0"], #panel summary').filter((el) => el.getClientRects().length);
+        const at = controls.indexOf(document.activeElement);
+        if (controls.length && (at < 0 || (!e.shiftKey && at === controls.length - 1) || (e.shiftKey && at === 0))) {
+          e.preventDefault();
+          controls[e.shiftKey ? controls.length - 1 : 0].focus();
+        }
+      }
+      if (S.saving) { if (e.key === 'Escape' || (mod && k === 's')) e.preventDefault(); return; }
+      if ((mod && ['k', 'o', ','].includes(k)) || e.key === 'F5') { e.preventDefault(); return; }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (S.pane === 'diff') { S.pane = 'prompt'; renderPanel(); }
+        else finishEdit();
+        return;
+      }
+      if (!inEdit && /^Arrow/.test(e.key)) return;
+    }
+    if (mod && k === 's') { e.preventDefault(); if (dirtyEdits().length) { if (S.pane === 'diff') save(); else review(); } return; }
     if (mod && k === 'k') { e.preventDefault(); showJump(); return; }
     if (mod && k === 'o') { e.preventDefault(); openFolder(); return; }
     if (mod && e.key === ',') { e.preventDefault(); openSettings(); return; }

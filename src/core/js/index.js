@@ -21,7 +21,12 @@ const { Wrappers } = require('./wrappers');
 const { enclosingOf, functionName } = require('./naming');
 const { collectFunctions } = require('./functions');
 const R = require('./reasons');
+const { findTemplates } = require('./templates');
 const { ts } = require('./parse');
+const { readInputVariants } = require('./input-variants');
+const { ComfyGraph } = require('./comfy-graph');
+const { inputTitle } = require('../comfy');
+const { traceModelOutputs } = require('./dataflow');
 
 /**
  * Yields to the event loop (progress events and abort checks get a chance to run).
@@ -114,13 +119,16 @@ class JsAnalyzer {
         this.issues.push({ file: fi.rel, line: 1, kind: 'read-error', message: `Iris could not finish checking this file (${firstLine(err)}).` });
       }
     }
+    this.comfyGraph = new ComfyGraph(this.ev, analyzed);
+    this.issues.push(...this.comfyGraph.issues);
     const calls = await this.callSites(matched, signal);
     // every JS/TS file, not only AI candidates: a workflow's entry often calls the AI steps from a
     // file with no AI code of its own. With no AI call there is no workflow to find, and on a big
     // project the call graph is the slowest part of the scan, so it is skipped.
     const functions = calls.length || !opts.skipIdleFunctions ? collectFunctions(this.ev, this.ws, this.allFiles(), { signal }) : [];
     try { progress({ phase: 'analyzing', done: files.length, total: files.length }); } catch { /* ignore */ }
-    return { calls, issues: this.issues, filesAnalyzed: analyzed.length, functions };
+    const templates = findTemplates(this, calls);
+    return { calls, templates, issues: this.issues, filesAnalyzed: analyzed.length, functions };
   }
 
   /**
@@ -132,6 +140,7 @@ class JsAnalyzer {
    */
   async callSites(matched, signal) {
     const out = [];
+    const traces = [];
     const ordered = [...matched.filter((s) => !s.entry.nestable), ...matched.filter((s) => s.entry.nestable)];
     const insideOther = (site) => matched.some((o) => o !== site && !o.entry.nestable && o.fi === site.fi
       && (o.node.arguments || []).some((a) => a.pos <= site.node.pos && site.node.end <= a.end));
@@ -149,9 +158,20 @@ class JsAnalyzer {
       }
       for (const e of expanded) {
         if (e.result.skip) continue;
-        out.push(this.callSite(e.site, e.hops, e.result));
+        if ((e.result.variants || []).some((v) => v.branchLimit)) {
+          const anchor = e.hops.length ? e.hops[e.hops.length - 1].call : e.site.node;
+          const fi = e.hops.length ? e.hops[e.hops.length - 1].fi : e.site.fi;
+          this.issues.push({ file: fi.rel, line: lineOf(fi, anchor), kind: 'unresolved-call',
+            message: 'This model input has more than 16 possible prompt branches. Remaining alternatives are shown as runtime values; the scan is incomplete here.' });
+        }
+        for (const result of e.result.variants || [e.result]) {
+          const call = this.callSite(e.site, e.hops, result);
+          out.push(call);
+          traces.push({ ...e, result, call, anchor: e.hops.length ? e.hops[e.hops.length - 1].call : e.site.node });
+        }
       }
     }
+    traceModelOutputs(this, traces);
     return out;
   }
 
@@ -165,6 +185,14 @@ class JsAnalyzer {
    * @returns {{parts: object[], deps: object[], model: object, skip?: boolean}}
    */
   readSite(site, ctx) {
+    if (site.entry.modelInputs) {
+      const variants = readInputVariants((inner) => this.readSiteOnce(site, inner), ctx);
+      return { ...variants[0], variants, deps: variants.flatMap((v) => v.deps) };
+    }
+    return this.readSiteOnce(site, ctx);
+  }
+
+  readSiteOnce(site, ctx) {
     const entry = site.entry;
     const parts = [];
     let present = false;
@@ -441,8 +469,14 @@ class JsAnalyzer {
       call.via = via;
     }
     call.prompt.status = model.promptStatus(call.prompt);
+    if (entry.modelInputs) {
+      call.analysis = { ...(this.comfyGraph.describe(site.node) || { kind: 'model-input', nodeClass: entry.match.eventObject.value, downstream: [] }),
+        conditions: result.conditions || [], branchLimit: Boolean(result.branchLimit) };
+      if (call.analysis.polarity === 'negative') for (const part of call.prompt.parts) part.role = 'negative_prompt';
+      call.name = inputTitle(call.prompt, call.analysis.polarity === 'negative');
+    }
     // `const triageAgent = new Agent({...})` at module level: named after the variable, not the file
-    if (call.enclosing.kind === 'module') {
+    if (!entry.modelInputs && call.enclosing.kind === 'module') {
       let top = anchor;
       while (top.parent && (ts.isAwaitExpression(top.parent) || ts.isParenthesizedExpression(top.parent) || ts.isAsExpression(top.parent))) top = top.parent;
       const p = top.parent;

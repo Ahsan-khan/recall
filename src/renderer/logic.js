@@ -190,6 +190,8 @@
     switch (evt.phase) {
       case 'listing': return evt.total ? `Listing files: ${total} found…` : 'Listing files…';
       case 'reading': return `Reading ${done} of ${total} files…`;
+      case 'discovering': return evt.total ? `Claude is finding prompts: ${done} of ${total} sections…` : 'Claude is finding prompts…';
+      case 'validating': return evt.total ? `Checking prompt sources: ${done} of ${total}…` : 'Checking prompt sources…';
       case 'analyzing': return `Finding prompts: ${done} of ${total} files…`;
       case 'verifying': return evt.total ? `Checking with Claude: ${done} of ${plural(evt.total, 'file')}` : 'Checking with Claude…';
       case 'done': return 'Done';

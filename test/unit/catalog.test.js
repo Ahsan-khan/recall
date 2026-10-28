@@ -87,7 +87,8 @@ function checkEntry(entry, lang) {
   for (const m of catalog.matchersOf(entry)) checkMatcher(m);
   assert.equal(entry.kind === 'http', Boolean(entry.match.httpHosts), 'http entries match httpHosts and only they do');
   assert.equal(entry.kind === 'event', Boolean(entry.match.eventObject), 'event entries match eventObject and only they do');
-  if (entry.kind !== 'http') assert.ok(entry.packages.length > 0, 'non-HTTP entries name their packages');
+  if (entry.kind !== 'http' && !entry.modelInputs) assert.ok(entry.packages.length > 0, 'SDK and framework entries name their packages');
+  if (entry.modelInputs) assert.equal(entry.kind, 'event', 'declarative model inputs need no SDK import');
   assert.ok(Array.isArray(entry.slots) && entry.slots.length > 0, 'every entry says where its prompt is');
   assert.equal(entry.unsupported, undefined, 'unsupported frameworks live in the unsupported table (analyzers read an entry flag as file-wide)');
   for (const slot of entry.slots) checkSlot(slot, entry, lang);

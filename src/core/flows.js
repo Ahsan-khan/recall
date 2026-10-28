@@ -47,7 +47,11 @@ function isTestFile(file) {
 function buildFlows(inventory, functions) {
   const calls = (inventory && Array.isArray(inventory.calls) ? inventory.calls : []).filter((c) => c && typeof c.id === 'string');
   const testCalls = calls.filter((c) => isTestFile(c.file)).map((c) => c.id);
-  const graph = new FlowGraph(calls.filter((c) => !isTestFile(c.file)), Array.isArray(functions) ? functions : []);
+  // ComfyUI object construction order is not execution order. Its explicit node
+  // links are traced separately; positive and negative encoders may run in parallel.
+  const graph = new FlowGraph(calls.filter((c) => !isTestFile(c.file) && !c.api.id.startsWith('comfy.')
+    && !(c.analysis && c.analysis.discovery && (c.api.id === 'discovery.prompt' && c.analysis.discovery.declarative
+      || c.analysis.discovery.confidence === 'possible'))), Array.isArray(functions) ? functions : []);
   const flows = graph.run();
   const inFlow = new Set();
   for (const f of flows) for (const s of f.steps) for (const id of s.callIds) inFlow.add(id);

@@ -36,6 +36,8 @@
  *              the entry or on one matcher (client.beta.assistants.update(assistantId, {...}) is 1).
  *   nestable   the value is usually a piece of another call (a message or a message template inside
  *              a list). Report it as its own call site only when it is not inside another call's slot.
+ *   modelInputs   an eventObject describes a model input node (ComfyUI); no SDK import is needed.
+ *              JS/TS reads its possible conditional prompt variants and explicit downstream links.
  *   dynamicDecorators  (Pydantic AI) `@<agent>.<name>` functions add a dynamic part to that agent.
  *   (Frameworks that are recognised but not read, such as DSPy, are in the `unsupported` table,
  *   not in the entry lists: an entry always describes calls the scanner reads.)
@@ -2039,8 +2041,8 @@ function withHelpers(target) {
 
 const DATA = {
   version: 1,
-  python: PYTHON,
-  javascript: JAVASCRIPT,
+  python: PYTHON.concat(require('./comfy').entries()),
+  javascript: JAVASCRIPT.concat(require('./comfy').entries()),
   shapes: SHAPES,
   blockTypes: BLOCK_TYPES,
   roleAliases: ROLE_ALIASES,

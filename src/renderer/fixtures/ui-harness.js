@@ -48,6 +48,9 @@ async function openPage(fake = {}, size = {}) {
       await sleep(300);
     }
   }
+  // Most input tests use CSS coordinates at 100%. Dedicated zoom checks change
+  // the native scale explicitly; do not inherit a previous synthetic page's zoom.
+  win.webContents.setZoomFactor(1);
   // An offscreen window never has system focus, so focus events wouldn't fire; the DevTools
   // protocol's focus emulation makes the page behave as the focused window it is in the app.
   if (!win.webContents.debugger.isAttached()) win.webContents.debugger.attach('1.3');
@@ -181,10 +184,14 @@ async function shot(win, file) {
  * @param {BrowserWindow} win
  * @returns {Promise<void>}
  */
-async function openSample(win) {
+async function openSample(win, options = {}) {
   await click(win, 'document.querySelector(\'#open-folder\')');
   await waitFor(win, 'document.querySelectorAll(\'#map .node\').length > 0');
   await sleep(150);
+  if (!options.overview) {
+    const view = !options.library && await js(win, 'window.IrisUI.state.model.promptFlows.length > 0') ? 'workflows' : 'all';
+    await click(win, `document.querySelector('[data-browse="${view}"]')`);
+  }
 }
 
 /**
@@ -207,6 +214,9 @@ async function selectPrompt(win, name) {
  * @returns {Promise<void>}
  */
 async function caretIn(win, startsWith, offset) {
+  if (!await js(win, 'window.IrisUI.state.editing')) {
+    await click(win, 'document.querySelector(\'.prompt-source-strip [data-act="edit-prompt"]\')');
+  }
   const ok = await js(win, `(() => {
     const span = [...document.querySelectorAll('#pb .t[data-k]')].find((s) => s.textContent.startsWith(${JSON.stringify(startsWith)}));
     if (!span) return false;

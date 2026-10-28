@@ -1,5 +1,7 @@
 'use strict';
 
+const { isManagementRequest } = require('../http-purpose');
+
 // analyzePython(project, catalog, opts): finds every AI call in the project's Python files
 // (driven by the catalog, see core/catalog.js), reads each prompt slot by SPEC 5's rules, follows
 // wrapper functions up to four levels, and reports what it cannot read as issues. Ids, names,
@@ -572,6 +574,7 @@ class PythonAnalyzer {
       }
     }
     if (!best) return;
+    if (isManagementRequest(best.entry.provider, url)) return;
     this.addSite(best.entry, node, mod, (ctx) => ({ kind: 'http', node, args, ctx, body: this.httpBody(client, args, ctx, node) }), null);
   }
 

@@ -1,9 +1,9 @@
 {
   "name": "iris",
   "productName": "Iris",
-  "version": "0.3.0",
+  "version": "0.7.0",
   "private": true,
-  "description": "Iris finds every prompt your code sends to AI, shows the workflows as a swimlane board, edits prompts in place in the real file, and double-checks them with Claude.",
+  "description": "Iris uses Claude to discover and explain prompts, checks their exact source, maps AI workflows, and edits prompts in place.",
   "main": "src/main/main.js",
   "author": "AKhan",
   "scripts": {
@@ -11,6 +11,7 @@
     "test": "node --test \"test/unit/**/*.test.js\" \"src/main/tests/*.test.js\" \"src/renderer/fixtures/*.test.js\" && node test/run-corpus.js",
     "test:samples": "node test/run-corpus.js --samples",
     "scan": "node src/cli/scan.js",
+    "research": "node src/cli/research.js",
     "icon": "node scripts/run-electron.js scripts/make-icon.js",
     "pack": "electron-builder --win --dir --x64",
     "dist": "electron-builder --win nsis --x64",

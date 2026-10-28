@@ -336,6 +336,8 @@ function buildSourceIndex(inventory) {
   if (index) return index;
   index = new Map();
   for (const call of [...(Array.isArray(inventory.calls) ? inventory.calls : []), ...(inventory.templates || [])]) {
+    const discovery = call.analysis && call.analysis.discovery;
+    if (discovery && (discovery.sourceChecked !== true || discovery.confidence !== 'likely')) continue;
     const parts = call && call.prompt && Array.isArray(call.prompt.parts) ? call.prompt.parts : [];
     for (const part of parts) {
       for (const seg of part && Array.isArray(part.segments) ? part.segments : []) {
@@ -690,8 +692,10 @@ const DEFAULT_SETTINGS = Object.freeze({
   version: 1,
   apiKey: null, // { enc: base64 } from safeStorage; never plain text on disk
   verifyOnScan: null, // null = the default: on when a key is set
+  discoveryOnScan: true,
   view: 'list',
   theme: null, // null = Stone; legacy Royal and Nord choices are kept
+  zoom: 0.9,
   recentProjects: [], // [{ root, name, lastScan }], newest first
   bounds: null,
   maximized: false,
@@ -719,8 +723,10 @@ function sanitizeSettings(value) {
   if (!isPlainObject(value)) return out;
   if (isPlainObject(value.apiKey) && typeof value.apiKey.enc === 'string' && value.apiKey.enc) out.apiKey = { enc: value.apiKey.enc };
   if (typeof value.verifyOnScan === 'boolean') out.verifyOnScan = value.verifyOnScan;
+  if (typeof value.discoveryOnScan === 'boolean') out.discoveryOnScan = value.discoveryOnScan;
   if (VIEWS.includes(value.view)) out.view = value.view;
   if (THEMES.includes(value.theme)) out.theme = value.theme;
+  if (typeof value.zoom === 'number' && Number.isFinite(value.zoom) && value.zoom >= 0.7 && value.zoom <= 1.3) out.zoom = value.zoom;
   if (Array.isArray(value.recentProjects)) {
     const seen = new Set();
     for (const raw of value.recentProjects) {
@@ -978,7 +984,9 @@ function start(options = {}) {
       hasKey: Boolean(current.key),
       keySource: current.source,
       verifyOnScan: settings.verifyOnScan === null ? Boolean(current.key) : settings.verifyOnScan,
+      discoveryOnScan: settings.discoveryOnScan,
       view: settings.view,
+      zoom: settings.zoom,
     };
     if (settings.theme) out.theme = settings.theme;
     if (current.problem) out.keyProblem = current.problem;
@@ -989,7 +997,7 @@ function start(options = {}) {
   function setSettings(patch) {
     if (!isPlainObject(patch)) throw inputError('Settings must be an object.');
     for (const name of Object.keys(patch)) {
-      if (!['apiKey', 'verifyOnScan', 'view', 'theme'].includes(name)) throw inputError(`Unknown setting "${name}".`);
+      if (!['apiKey', 'verifyOnScan', 'discoveryOnScan', 'view', 'theme', 'zoom'].includes(name)) throw inputError(`Unknown setting "${name}".`);
     }
     let key;
     if ('apiKey' in patch) {
@@ -1002,8 +1010,10 @@ function start(options = {}) {
     if ('verifyOnScan' in patch && patch.verifyOnScan !== null && typeof patch.verifyOnScan !== 'boolean') {
       throw inputError('"Check every scan with Claude" must be on or off.');
     }
+    if ('discoveryOnScan' in patch && typeof patch.discoveryOnScan !== 'boolean') throw inputError('"Use Claude to find prompts" must be on or off.');
     if ('view' in patch && !VIEWS.includes(patch.view)) throw inputError('The view must be "list" or "map".');
     if ('theme' in patch && !THEMES.includes(patch.theme)) throw inputError('Choose Stone, Royal or Nord.');
+    if ('zoom' in patch && (typeof patch.zoom !== 'number' || !Number.isFinite(patch.zoom) || patch.zoom < 0.7 || patch.zoom > 1.3)) throw inputError('View size must be between 70% and 130%.');
 
     if (key !== undefined) {
       if (!key) {
@@ -1025,8 +1035,13 @@ function start(options = {}) {
       }
     }
     if ('verifyOnScan' in patch) settings.verifyOnScan = patch.verifyOnScan;
+    if ('discoveryOnScan' in patch) settings.discoveryOnScan = patch.discoveryOnScan;
     if ('view' in patch) settings.view = patch.view;
     if ('theme' in patch) settings.theme = patch.theme;
+    if ('zoom' in patch) {
+      settings.zoom = patch.zoom;
+      if (win && !win.isDestroyed()) win.webContents.setZoomFactor(settings.zoom);
+    }
     if ('theme' in patch && !IS_MAC && win && typeof win.setTitleBarOverlay === 'function' && !win.isDestroyed()) win.setTitleBarOverlay(titleBarFor(settings.theme));
     saveSettings();
     return publicSettings();
@@ -1090,9 +1105,15 @@ function start(options = {}) {
   async function scan(event, root) {
     const canonical = checkRoot(root);
     const sender = event.sender;
+    const knowledge = await require('../research/knowledge').loadHints(path.join(userData, 'prompt-observatory'), { projectRoot: canonical });
     const inventory = await host.scan(canonical, {
+      discovery: { enabled: settings.discoveryOnScan, apiKey: settings.discoveryOnScan ? currentKey().key : undefined, cacheDir, concurrency: VERIFY_CONCURRENCY,
+        ...(knowledge.hints.length ? { methodHints: knowledge.hints } : {}) },
       onProgress: (p) => sendTo(sender, 'rc:scan-progress', { ...p, root: canonical, job: 'scan' }),
     });
+    if (knowledge.warnings.length && inventory && inventory.discovery) {
+      inventory.discovery.warnings = [...(inventory.discovery.warnings || []), ...knowledge.warnings];
+    }
     if (!isInventory(inventory)) throw coded('BAD_RESULT', 'The scan finished without a list of prompts.');
     rememberInventory(canonical, inventory);
     touchRecent(canonical, typeof inventory.scannedAt === 'string' ? inventory.scannedAt : new Date().toISOString());
@@ -1182,7 +1203,9 @@ function start(options = {}) {
     const sender = event.sender;
     let out;
     try {
-      out = await host.save({ root: canonical, file: edited[0].source.file, edits: edited, expectedSha256: sha }, {
+      const descriptors = project.inventory.calls.map((c) => c.analysis && c.analysis.discoveryDescriptor).filter(Boolean);
+      out = await host.save({ root: canonical, file: edited[0].source.file, edits: edited, expectedSha256: sha,
+        ...(project.inventory.discovery ? { discoveryDescriptors: descriptors, discoveryCoverage: project.inventory.discovery } : {}) }, {
         onProgress: (p) => sendTo(sender, 'rc:scan-progress', { ...p, root: canonical, job: 'save' }),
       });
     } catch (err) {
@@ -1367,6 +1390,8 @@ function start(options = {}) {
       },
     });
     const w = win;
+    w.webContents.setZoomFactor(settings.zoom);
+    w.webContents.on('did-finish-load', () => { if (!w.isDestroyed()) w.webContents.setZoomFactor(settings.zoom); });
     if (settings.maximized) w.maximize();
     w.once('ready-to-show', () => { if (!w.isDestroyed()) w.show(); });
     w.on('resize', rememberBounds);

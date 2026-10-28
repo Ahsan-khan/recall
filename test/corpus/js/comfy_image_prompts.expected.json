@@ -1,0 +1,8 @@
+{
+  "calls": [
+    { "line": 5, "api": "comfy.CLIPTextEncode", "status": "complete", "render": "[prompt|inputs.text]\nwooden boat" },
+    { "line": 5, "api": "comfy.CLIPTextEncode", "status": "complete", "render": "[prompt|inputs.text]\npaper kite" },
+    { "line": 6, "api": "comfy.CLIPTextEncode", "status": "complete", "render": "[negative_prompt|inputs.text]\nblur" }
+  ],
+  "issues": []
+}

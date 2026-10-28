@@ -316,6 +316,10 @@ class Evaluator {
    * @returns {object[]}
    */
   substitution(expr, ctx) {
+    if (ctx.branchCollector) {
+      const resolved = this.evaluate(expr, this.deeper(ctx));
+      if (resolved.k === 'str' || resolved.k === 'file') return this.toSegments(resolved, expr, ctx, 'concat');
+    }
     const root = rootIdentifier(expr);
     const d = root ? scope.lookup(root, root.text) : null;
     if (d && d.kind === 'param') {
@@ -517,7 +521,8 @@ class Evaluator {
     if (param.dotDotDotToken) return unknown(R.spreadArgs, id, ctx);
     const thunk = ctx.env && ctx.env.get(param);
     if (!thunk) return { k: 'param', decl: d, fn: d.fn, fi: ctx.fi, path: d.path, node: id, ctx };
-    let v = thunk.missing ? { k: 'undef' } : thunk.value || this.evaluate(thunk.node, this.deeper(thunk.ctx));
+    let v = thunk.missing ? { k: 'undef' } : thunk.value || this.evaluate(thunk.node, this.deeper(thunk.ctx, ctx.branchCollector
+      ? { branchCollector: ctx.branchCollector, variantChoices: ctx.variantChoices, variantScope: ctx.variantScope } : {}));
     if ((v.k === 'undef' || v.k === 'missing') && param.initializer) v = this.evaluate(param.initializer, this.deeper(ctx));
     return this.tiedToParam(this.applyPath(v, d.path, id, ctx), d, id, ctx);
   }
@@ -1519,7 +1524,19 @@ class Evaluator {
    */
   conditional(n, ctx) {
     const c = this.evaluate(n.condition, this.deeper(ctx));
-    const t = truthiness(c);
+    let t = truthiness(c);
+    if (t === null && ctx.branchCollector && ts.isStringLiteralLike(n.whenTrue) && ts.isStringLiteralLike(n.whenFalse)) {
+      const a = textOf(this.evaluate(n.whenTrue, this.deeper(ctx)));
+      const b = textOf(this.evaluate(n.whenFalse, this.deeper(ctx)));
+      if (a !== null && a === b) return str([this.textSeg(ctx.fi, n, a, null, 'the same text is written in both branches')]);
+    }
+    // Only model-input discovery opts into branch enumeration. The ordinary exact
+    // evaluator still leaves an unknown branch dynamic. Never choose one silently.
+    if (t === null && ctx.branchCollector) {
+      const key = conditionKey(n.condition, ctx);
+      ctx.branchCollector.push({ key, expr: n.condition.getText(ctx.fi.sf), file: ctx.fi.rel, line: ctx.fi.map.position(n.condition.getStart(ctx.fi.sf)).line, deps: depsOf(c) });
+      if (ctx.variantChoices && ctx.variantChoices.has(key)) t = ctx.variantChoices.get(key).value;
+    }
     if (t === null) return unknown(R.condition, n, ctx, depsOf(c));
     return this.evaluate(t ? n.whenTrue : n.whenFalse, this.deeper(ctx));
   }
@@ -1718,7 +1735,7 @@ class Evaluator {
   helperCall(fnv, n, ctx) {
     const fn = fnv.node;
     if (fn.asteriskToken) return unknown(R.call, n, ctx);
-    const body = simpleBody(fn);
+    const body = simpleBody(fn, Boolean(ctx.branchCollector));
     if (!body) return unknown(R.call, n, ctx);
     const key = `h:${fnv.ctx.fi.rel}:${fn.pos}`;
     if (ctx.stack.filter((k) => k === key).length >= 2) return unknown(R.cycle, n, ctx);
@@ -1733,7 +1750,8 @@ class Evaluator {
     }
     const env = new Map(fnv.ctx.env || []);
     bindArguments(env, fn, args, ctx);
-    const inner = { fi: fnv.ctx.fi, env, depth: (ctx.depth || 0) + 1, nest: (ctx.nest || 0) + 1, stack: ctx.stack.concat([key]) };
+    const inner = { ...ctx, fi: fnv.ctx.fi, env, depth: (ctx.depth || 0) + 1, nest: (ctx.nest || 0) + 1, stack: ctx.stack.concat([key]),
+      variantScope: `${ctx.variantScope || ''}/${ctx.fi.rel}:${n.getStart(ctx.fi.sf)}` };
     let result = this.evaluate(body, inner);
     // a result the helper could not read stops at this call, not inside the helper's body
     const own = settled(result);
@@ -2523,6 +2541,19 @@ function truthiness(v) {
   }
 }
 
+function conditionKey(node, ctx, depth = 0) {
+  const n = unwrap(node);
+  if (depth < 8 && ts.isIdentifier(n)) {
+    const d = scope.lookup(n, n.text);
+    if (d && !scope.writesTo(d).length) {
+      const thunk = d.kind === 'param' && ctx.env && ctx.env.get(d.decl);
+      if (thunk && thunk.node && thunk.ctx) return conditionKey(thunk.node, thunk.ctx, depth + 1);
+      if (['const', 'param'].includes(d.kind)) return `condition:${ctx.fi.rel}:${d.decl.pos}:${d.name}`;
+    }
+  }
+  return `${ctx.variantScope || ''}:${ctx.fi.rel}:${n.getStart(ctx.fi.sf)}`;
+}
+
 /**
  * For a ?? b: true when a is null/undefined (take b), false when a is known non-nullish.
  * @param {object} v
@@ -2662,9 +2693,9 @@ function bindArguments(env, fn, args, callerCtx) {
  * @param {import('typescript').SignatureDeclaration} fn
  * @returns {import('typescript').Expression|null}
  */
-function simpleBody(fn) {
+function simpleBody(fn, allowConditional = false) {
   if (!fn.body) return null;
-  if (hasBranch(fn.body)) return null;
+  if (hasBranch(fn.body, allowConditional)) return null;
   if (!ts.isBlock(fn.body)) return fn.body;
   const sts = fn.body.statements;
   if (!sts.length) return null;
@@ -2689,15 +2720,18 @@ function simpleBody(fn) {
  * @param {import('typescript').Node} node
  * @returns {boolean}
  */
-function hasBranch(node) {
+function hasBranch(node, allowConditional = false) {
   const K = ts.SyntaxKind;
   let found = false;
   const visit = (n) => {
     if (found) return;
     switch (n.kind) {
       case K.IfStatement: case K.SwitchStatement: case K.ForStatement: case K.ForInStatement: case K.ForOfStatement:
-      case K.WhileStatement: case K.DoStatement: case K.TryStatement: case K.ConditionalExpression:
+      case K.WhileStatement: case K.DoStatement: case K.TryStatement:
         found = true; return;
+      case K.ConditionalExpression:
+        if (!allowConditional) { found = true; return; }
+        break;
       case K.BinaryExpression: {
         const op = n.operatorToken.kind;
         if (op === K.AmpersandAmpersandToken || op === K.BarBarToken || op === K.QuestionQuestionToken
@@ -3125,6 +3159,7 @@ module.exports = {
   tagOfPackageValue,
   trimSegments,
   simpleBody,
+  conditionKey,
   bindArguments,
   FETCH_PACKAGES,
   MAX_DEPTH,

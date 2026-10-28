@@ -317,7 +317,8 @@ function recordTextFileHashes(root, inventory, coreDir) {
 const WORKER_JOBS = {
   async scan(job, ctx) {
     const scanProject = loadCoreFunction(ctx.coreDir, 'scan');
-    const inventory = await scanProject(job.root, { onProgress: ctx.progress, signal: ctx.signal, verify: false });
+    const inventory = await scanProject(job.root, { onProgress: ctx.progress, signal: ctx.signal, verify: false,
+      ...(job.discovery !== undefined ? { discovery: job.discovery } : {}) });
     return recordTextFileHashes(job.root, inventory, ctx.coreDir);
   },
 
@@ -328,7 +329,8 @@ const WORKER_JOBS = {
     const scanProject = loadCoreFunction(ctx.coreDir, 'scan');
     let edit;
     try {
-      edit = plainEditResult(await applyEdits(job.root, job.file, job.edits, { expectedSha256: job.expectedSha256 }));
+      edit = plainEditResult(await applyEdits(job.root, job.file, job.edits, { expectedSha256: job.expectedSha256,
+        ...(Array.isArray(job.discoveryDescriptors) ? { discoveryDescriptors: job.discoveryDescriptors } : {}) }));
     } catch (err) {
       edit = {
         ok: false,
@@ -341,7 +343,8 @@ const WORKER_JOBS = {
     if (!edit.ok) return { edit };
     if (ctx.signal.aborted) return { edit, rescanError: { code: 'CANCELLED', message: STOPPED.save } };
     try {
-      const inventory = await scanProject(job.root, { onProgress: ctx.progress, signal: ctx.signal, verify: false });
+      const inventory = await scanProject(job.root, { onProgress: ctx.progress, signal: ctx.signal, verify: false,
+        ...(Array.isArray(job.discoveryDescriptors) ? { discoveryDescriptors: job.discoveryDescriptors, discoveryCoverage: job.discoveryCoverage } : {}) });
       return { edit, inventory: recordTextFileHashes(job.root, inventory, ctx.coreDir) };
     } catch (err) {
       return { edit, rescanError: plainError(err, ctx.signal.aborted, 'save') };
@@ -545,10 +548,10 @@ class CoreHost {
   /**
    * Scans a project folder in a worker.
    * @param {string} root
-   * @param {{ onProgress?: Function }} [options]
+   * @param {{ onProgress?: Function, discovery?: object|false }} [options]
    * @returns {Promise<object>} the inventory
    */
-  scan(root, { onProgress } = {}) {
+  scan(root, { onProgress, discovery } = {}) {
     const key = rootKey(root);
     const current = this.mutation;
     if (current && current.kind === 'scan' && current.key === key && !current.controller.signal.aborted) return current.promise;
@@ -560,7 +563,7 @@ class CoreHost {
     entry.promise = (async () => {
       if (current) await current.promise.catch(() => {});
       if (controller.signal.aborted) throw new CoreError('CANCELLED', STOPPED.scan);
-      return this.runJob({ type: 'scan', root }, { ...this.jobOptions, onProgress, signal: controller.signal });
+      return this.runJob({ type: 'scan', root, ...(discovery !== undefined ? { discovery } : {}) }, { ...this.jobOptions, onProgress, signal: controller.signal });
     })();
     this.track(entry);
     return entry.promise;

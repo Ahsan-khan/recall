@@ -22,6 +22,8 @@ const crypto = require('node:crypto');
  *   files: Array<{ path: string, language: 'python'|'javascript'|'typescript', sha256: string, size: number, ai: boolean }>,
  *   calls: CallSite[],
  *   templates?: SourceTemplate[], // source definitions, not confirmed runtime calls
+ *   connections?: Array<{from: string, to: string, kind: 'model-output'|'ai-inferred', certainty: 'direct'|'possible'}>,
+ *   discovery?: {state: 'complete'|'partial'|'disabled'|'unavailable'|'reused', totalFiles: number, reviewedFiles: number, totalChunks: number, reviewedChunks: number},
  *   issues: Issue[],
  * }} Inventory */
 
@@ -36,6 +38,7 @@ const crypto = require('node:crypto');
  *   name: string,                     // human label, e.g. "Extract fields" (humanizeName of the enclosing function, etc.)
  *   prompt: Prompt,
  *   verification: Verification,
+ *   analysis?: {kind?: 'model-input', conditions?: object[], downstream?: object[], upstream?: object[], branchLimit?: boolean, discovery?: object, discoveryDescriptor?: object},
  * }} CallSite */
 
 /** @typedef {Omit<CallSite, 'api'> & {

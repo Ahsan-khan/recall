@@ -182,6 +182,7 @@ function readOptions(options) {
     expectedSha256: sha,
     catalog: o.catalog && typeof o.catalog === 'object' ? o.catalog : undefined,
     analyzers: o.analyzers && typeof o.analyzers === 'object' ? o.analyzers : undefined,
+    discoveryDescriptors: Array.isArray(o.discoveryDescriptors) ? o.discoveryDescriptors : [],
     helpers: o.helpers && typeof o.helpers === 'object' ? o.helpers : {},
     io: { ...DEFAULT_IO, ...(o.io && typeof o.io === 'object' ? o.io : {}) },
   };
@@ -893,6 +894,35 @@ async function readCalls(project, keys, opts) {
     const raws = Array.isArray(out) ? out : out ? [...(out.calls || []), ...(out.templates || [])] : [];
     for (const raw of raws) {
       const call = core.normalizeCall(raw, spec, [], catalogData);
+      if (call) calls.push(call);
+    }
+  }
+  if (opts.discoveryDescriptors && opts.discoveryDescriptors.length) {
+    const { rereadDiscoveries } = require('./discovery-source');
+    const found = await rereadDiscoveries(project, opts.discoveryDescriptors);
+    for (const raw of found.calls) {
+      const discovery = raw.analysis && raw.analysis.discovery;
+      // Possible findings are never editable authorizations. Their speculative
+      // reading must not veto a separate source-checked prompt/template edit.
+      if (!discovery || !discovery.sourceChecked || discovery.confidence !== 'likely') continue;
+      // Existing readers already check known model inputs, including conditional
+      // variants. A generic duplicate can be less precise and must not replace
+      // or contradict that independent exact rereading during a save.
+      const sourceKeys = (call) => new Set(call.prompt.parts.flatMap((p) => p.segments)
+        .filter((s) => s.type === 'text' && s.source).map((s) => `${s.source.file}:${s.source.start}:${s.source.end}`));
+      const proposedSources = sourceKeys(raw);
+      const covered = calls.some((c) => {
+        if (c.api.id === 'discovery.prompt' || c.api.kind === 'template' || c.file !== raw.file || c.line !== raw.line || c.column !== raw.column) return false;
+        const independentSources = sourceKeys(c);
+        // A known destination may have unreadable or previously unknown fields.
+        // Keep the discovery reading unless the independent reader has actually
+        // recovered its literal bytes. Textless generic descriptors can defer to
+        // independently recovered variants at this exact anchor.
+        return proposedSources.size ? [...proposedSources].every((key) => independentSources.has(key)) : independentSources.size > 0;
+      });
+      if (covered) continue;
+      const key = raw.language === 'python' ? 'python' : 'javascript';
+      const call = core.normalizeCall(raw, ANALYZERS[key], [], opts.catalog || catalog);
       if (call) calls.push(call);
     }
   }
